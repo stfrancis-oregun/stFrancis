@@ -80,74 +80,119 @@ const Dashboard = ({ onNavigate }) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-stone-200/90 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
-          <p className="text-sm text-gray-500 mt-1">Live summary of parish website content</p>
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+            Dashboard Overview
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-0.5">
+            Welcome to Parish Admin
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Manage Mass times, blog posts, events, societies, and parish updates
+          </p>
         </div>
-        <div className="text-sm text-gray-500">
-          Updated: {new Date().toLocaleDateString()}
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => onNavigate?.('post')}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-800 text-white hover:bg-amber-900 transition-colors"
+          >
+            + Blog Post
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('mass-schedule')}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition-colors"
+          >
+            Edit Mass Schedule
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <div onClick={() => onNavigate?.('groups')} className="cursor-pointer hover:opacity-90 transition-opacity">
-          <StatCard title="Parish Societies" value={stats.societies} icon={Users} color="#3B82F6" />
-        </div>
-        <div onClick={() => onNavigate?.('events')} className="cursor-pointer hover:opacity-90 transition-opacity">
-          <StatCard title="Church Events" value={stats.events} icon={Calendar} color="#10B981" />
-        </div>
-        <div onClick={() => onNavigate?.('prayer-requests')} className="cursor-pointer hover:opacity-90 transition-opacity">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('groups')}
+          className="text-left focus:outline-none"
+        >
+          <StatCard title="Parish Societies" value={stats.societies} icon={Users} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('events')}
+          className="text-left focus:outline-none"
+        >
+          <StatCard title="Church Events" value={stats.events} icon={Calendar} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('prayer-requests')}
+          className="text-left focus:outline-none"
+        >
           <StatCard
-            title={`Prayer Requests (${stats.pendingPrayers} pending)`}
+            title="Prayer Requests"
             value={stats.prayerRequests}
+            subtitle={`${stats.pendingPrayers} pending review`}
             icon={Heart}
-            color="#F59E0B"
           />
-        </div>
-        <div onClick={() => onNavigate?.('post')} className="cursor-pointer hover:opacity-90 transition-opacity">
-          <StatCard title="Blog Posts" value={stats.blogPosts} icon={FileText} color="#8B5CF6" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div onClick={() => onNavigate?.('gallery')} className="cursor-pointer hover:opacity-90 transition-opacity">
-          <StatCard title="Photo Gallery Items" value={stats.galleryImages} icon={Camera} color="#EC4899" />
-        </div>
-        <div onClick={() => onNavigate?.('liturgical')} className="cursor-pointer hover:opacity-90 transition-opacity">
-          <StatCard title="Liturgical Highlights" value={stats.liturgicalEvents} icon={BookOpen} color="#6366F1" />
-        </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('post')}
+          className="text-left focus:outline-none"
+        >
+          <StatCard title="Blog Posts" value={stats.blogPosts} icon={FileText} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('gallery')}
+          className="text-left focus:outline-none"
+        >
+          <StatCard title="Photo Gallery Items" value={stats.galleryImages} icon={Camera} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('liturgical')}
+          className="text-left focus:outline-none"
+        >
+          <StatCard title="Liturgical Highlights" value={stats.liturgicalEvents} icon={BookOpen} />
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">Recent Prayer Requests</h3>
+        <div className="bg-white rounded-xl border border-stone-200/90 shadow-sm p-6">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+            <h3 className="text-lg font-bold text-gray-900 font-sans">Recent Prayer Requests</h3>
             {onNavigate && (
               <button
+                type="button"
                 onClick={() => onNavigate('prayer-requests')}
-                className="text-sm text-amber-700 hover:underline font-medium"
+                className="text-xs text-amber-800 hover:text-amber-950 font-semibold"
               >
-                View All
+                View All →
               </button>
             )}
           </div>
           {recentPrayers.length === 0 ? (
-            <p className="text-sm text-gray-500 py-4">No prayer requests submitted yet.</p>
+            <p className="text-sm text-gray-500 py-6 text-center">No prayer requests submitted yet.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-gray-100">
               {recentPrayers.map((request) => (
-                <div key={request._id || request.id} className="flex items-start space-x-3 p-3 bg-gray-50 rounded">
-                  <Heart className="h-4 w-4 text-red-500 mt-1 flex-shrink-0" />
+                <div key={request._id || request.id} className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3">
+                  <div className="w-8 h-8 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <Heart className="h-4 w-4 text-amber-800" />
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-gray-900">{request.name || 'Anonymous'}</p>
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 capitalize">
+                      <p className="text-sm font-semibold text-gray-900">{request.name || 'Anonymous'}</p>
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 capitalize">
                         {request.status || 'pending'}
                       </span>
                     </div>
-                    <p className="text-sm text-gray-600 line-clamp-2">{request.prayerRequest}</p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">{request.prayerRequest}</p>
+                    <p className="text-xs text-gray-400 mt-1">
                       {request.createdAt ? new Date(request.createdAt).toLocaleDateString() : ''}
                     </p>
                   </div>
@@ -157,29 +202,32 @@ const Dashboard = ({ onNavigate }) => {
           )}
         </div>
 
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold">Church Events</h3>
+        <div className="bg-white rounded-xl border border-stone-200/90 shadow-sm p-6">
+          <div className="flex items-center justify-between pb-3 mb-4 border-b border-gray-100">
+            <h3 className="text-lg font-bold text-gray-900 font-sans">Church Events</h3>
             {onNavigate && (
               <button
+                type="button"
                 onClick={() => onNavigate('events')}
-                className="text-sm text-amber-700 hover:underline font-medium"
+                className="text-xs text-amber-800 hover:text-amber-950 font-semibold"
               >
-                Manage Events
+                Manage Events →
               </button>
             )}
           </div>
           {upcomingEvents.length === 0 ? (
-            <p className="text-sm text-gray-500 py-4">No events scheduled yet.</p>
+            <p className="text-sm text-gray-500 py-6 text-center">No events scheduled yet.</p>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-gray-100">
               {upcomingEvents.map((event) => (
-                <div key={event._id || event.id} className="flex items-start space-x-3 p-3 bg-gray-50 rounded">
-                  <Calendar className="h-4 w-4 text-blue-500 mt-1 flex-shrink-0" />
+                <div key={event._id || event.id} className="py-3 first:pt-0 last:pb-0 flex items-start space-x-3">
+                  <div className="w-8 h-8 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <Calendar className="h-4 w-4 text-amber-800" />
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900">{event.title}</p>
-                    <p className="text-sm text-gray-600 line-clamp-2">{event.description}</p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-sm font-semibold text-gray-900">{event.title}</p>
+                    <p className="text-sm text-gray-600 line-clamp-2 mt-0.5">{event.description}</p>
+                    <p className="text-xs text-gray-400 mt-1">
                       {event.date} {event.time ? `• ${event.time}` : ''}
                     </p>
                   </div>

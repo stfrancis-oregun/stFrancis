@@ -229,95 +229,100 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="bg-white rounded-xl border border-stone-200/90 shadow-sm p-6">
       <SectionHeader
         title="Mass Schedule"
-        icon={Church}
-        buttonIcon={Edit3}
+        subtitle="Manage Sunday Masses, weekday schedule, and Confession times"
         buttonText="Edit Schedule"
         onButtonClick={() => setEditingItem('mass-schedule')}
       />
 
-      <div className="space-y-6">
-        <div className="border-l-4 border-blue-500 pl-4 py-2">
-          <h3 className="text-lg font-semibold text-gray-800 flex items-center mb-2">
-            <Clock className="w-5 h-5 mr-2 text-blue-600" />
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-5">
+          <h3 className="text-base font-bold text-gray-900 flex items-center mb-3 pb-2.5 border-b border-stone-200 font-sans">
+            <Clock className="w-4 h-4 mr-2 text-amber-800" />
             Sunday Masses
           </h3>
-          <div className="space-y-2">
+          <div className="divide-y divide-stone-200/70">
             {editData.sunday.length > 0 ? (
               editData.sunday.map((mass, index) => (
-                <div key={index} className="flex items-center py-2">
-                  <div className="font-medium text-gray-700 w-24">{mass.time}</div>
-                  <div className="text-gray-600">{mass.type}</div>
-                  {mass.language && (
-                    <span className="ml-2 text-sm bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                      {mass.language}
-                    </span>
-                  )}
-                  {mass.special && (
-                    <span className="ml-2 text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded">
-                      {mass.special}
-                    </span>
-                  )}
+                <div key={index} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-gray-900 w-20">{mass.time}</span>
+                    <span className="text-gray-600">{mass.type}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {mass.language && (
+                      <span className="text-xs bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded font-medium">
+                        {mass.language}
+                      </span>
+                    )}
+                    {mass.special && (
+                      <span className="text-xs bg-stone-200 text-stone-800 px-2 py-0.5 rounded font-medium">
+                        {mass.special}
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))
             ) : (
-              <p className="text-gray-500 italic">No Sunday masses scheduled</p>
+              <p className="text-sm text-gray-500 italic py-2">No Sunday masses scheduled</p>
             )}
           </div>
         </div>
 
-        <div className="border-l-4 border-green-500 pl-4 py-2">
-          <h3 className="text-lg font-semibold text-gray-800 flex items-center mb-2">
-            <Clock className="w-5 h-5 mr-2 text-green-600" />
-            Weekday Masses
-          </h3>
-          <div className="space-y-2">
-            {editData.weekday.length > 0 ? (
-              editData.weekday.map((mass, index) => (
-                <div key={index} className="flex items-center py-2">
-                  <div className="font-medium text-gray-700 w-32">{mass.day}</div>
-                  <div className="text-gray-600 w-20">{mass.time}</div>
-                  <div className="text-gray-600">{mass.type}</div>
-                </div>
-              ))
-            ) : (
-              <p className="text-gray-500 italic">No weekday masses scheduled</p>
-            )}
-          </div>
-        </div>
-
-        <div className="border-l-4 border-purple-500 pl-4 py-2">
-          <h3 className="text-lg font-semibold text-gray-800 flex items-center mb-2">
-            <Heart className="w-5 h-5 mr-2 text-purple-600" />
+        <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-5">
+          <h3 className="text-base font-bold text-gray-900 flex items-center mb-3 pb-2.5 border-b border-stone-200 font-sans">
+            <Heart className="w-4 h-4 mr-2 text-amber-800" />
             Confession Times
           </h3>
-          <div className="space-y-2">
+          <div className="divide-y divide-stone-200/70">
             {editData.confession.length > 0 ? (
               editData.confession.map((confession, index) => (
-                <div key={index} className="flex items-center py-2">
-                  <div className="font-medium text-gray-700 w-32">{confession.day}</div>
-                  <div className="text-gray-600">{confession.time}</div>
+                <div key={index} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                  <span className="font-semibold text-gray-900">{confession.day}</span>
+                  <span className="text-gray-600">{confession.time}</span>
                 </div>
               ))
             ) : (
-              <p className="text-gray-500 italic">No confession times scheduled</p>
+              <p className="text-sm text-gray-500 italic py-2">No confession times scheduled</p>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-2 rounded-xl border border-stone-200 bg-stone-50/50 p-5">
+          <h3 className="text-base font-bold text-gray-900 flex items-center mb-3 pb-2.5 border-b border-stone-200 font-sans">
+            <Clock className="w-4 h-4 mr-2 text-amber-800" />
+            Weekday &amp; Saturday Masses
+          </h3>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {editData.weekday.length > 0 ? (
+              editData.weekday.map((mass, index) => (
+                <div key={index} className="flex items-center justify-between bg-white px-3.5 py-2.5 rounded-lg border border-stone-200 text-sm">
+                  <div>
+                    <p className="font-semibold text-gray-900">{mass.day}</p>
+                    <p className="text-xs text-gray-500">{mass.type}</p>
+                  </div>
+                  <span className="font-semibold text-amber-900">{mass.time}</span>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-gray-500 italic">No weekday masses scheduled</p>
             )}
           </div>
         </div>
 
         {editData.specialEvents.length > 0 && (
-          <div className="border-l-4 border-amber-500 pl-4 py-2">
-            <h3 className="text-lg font-semibold text-gray-800 flex items-center mb-2">
-              <Church className="w-5 h-5 mr-2 text-amber-600" />
+          <div className="lg:col-span-2 rounded-xl border border-stone-200 bg-stone-50/50 p-5">
+            <h3 className="text-base font-bold text-gray-900 flex items-center mb-3 pb-2.5 border-b border-stone-200 font-sans">
+              <Church className="w-4 h-4 mr-2 text-amber-800" />
               Special Events
             </h3>
-            <div className="space-y-2">
+            <div className="divide-y divide-stone-200/70">
               {editData.specialEvents.map((event, index) => (
-                <div key={index} className="flex items-center py-2">
-                  <div className="font-medium text-gray-700">{event.name}</div>
-                  <div className="ml-4 text-gray-600">{event.time}</div>
+                <div key={index} className="flex items-center justify-between py-2 text-sm">
+                  <span className="font-medium text-gray-900">{event.name}</span>
+                  <span className="text-gray-600">{event.time}</span>
                 </div>
               ))}
             </div>
@@ -334,52 +339,54 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
           <div className="space-y-6">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-lg font-semibold text-gray-800 flex items-center">
-                  <Clock className="w-5 h-5 mr-2 text-blue-600" />
+                <h4 className="text-base font-bold text-gray-900 flex items-center font-sans">
+                  <Clock className="w-4 h-4 mr-2 text-amber-800" />
                   Sunday Masses
                 </h4>
                 <button
+                  type="button"
                   onClick={addSundayMass}
-                  className="flex items-center gap-1 px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 rounded-lg hover:bg-amber-100"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </div>
               <div className="space-y-2">
                 {editData.sunday.map((mass, index) => (
-                  <div key={index} className="flex gap-2 items-center p-3 bg-blue-50 rounded-lg">
+                  <div key={index} className="flex flex-wrap gap-2 items-center p-3 bg-stone-50 border border-stone-200 rounded-lg">
                     <input
                       type="text"
-                      placeholder="Time (e.g., 9:00 AM)"
+                      placeholder="Time (e.g., 6:30 AM)"
                       value={mass.time || ''}
                       onChange={(e) => updateSundayMass(index, 'time', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 min-w-[110px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
-                      placeholder="Type (e.g., Family Mass)"
+                      placeholder="Type (e.g., First Mass)"
                       value={mass.type || ''}
                       onChange={(e) => updateSundayMass(index, 'type', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 min-w-[120px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Language"
                       value={mass.language || ''}
                       onChange={(e) => updateSundayMass(index, 'language', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 min-w-[90px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Special Notes"
                       value={mass.special || ''}
                       onChange={(e) => updateSundayMass(index, 'special', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 min-w-[110px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <button
+                      type="button"
                       onClick={() => removeSundayMass(index)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -390,45 +397,47 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-lg font-semibold text-gray-800 flex items-center">
-                  <Clock className="w-5 h-5 mr-2 text-green-600" />
+                <h4 className="text-base font-bold text-gray-900 flex items-center font-sans">
+                  <Clock className="w-4 h-4 mr-2 text-amber-800" />
                   Weekday Masses
                 </h4>
                 <button
+                  type="button"
                   onClick={addWeekdayMass}
-                  className="flex items-center gap-1 px-3 py-1 text-sm bg-green-100 text-green-700 rounded hover:bg-green-200"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 rounded-lg hover:bg-amber-100"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </div>
               <div className="space-y-2">
                 {editData.weekday.map((mass, index) => (
-                  <div key={index} className="flex flex-wrap gap-2 items-center p-3 bg-green-50 rounded-lg">
+                  <div key={index} className="flex flex-wrap gap-2 items-center p-3 bg-stone-50 border border-stone-200 rounded-lg">
                     <input
                       type="text"
-                      placeholder="Days (e.g., Mon-Fri)"
+                      placeholder="Day (e.g., Monday)"
                       value={mass.day || ''}
                       onChange={(e) => updateWeekdayMass(index, 'day', e.target.value)}
-                      className="flex-1 min-w-[120px] p-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                      className="flex-1 min-w-[120px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Time"
                       value={mass.time || ''}
                       onChange={(e) => updateWeekdayMass(index, 'time', e.target.value)}
-                      className="flex-1 min-w-[100px] p-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                      className="flex-1 min-w-[100px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Type"
                       value={mass.type || ''}
                       onChange={(e) => updateWeekdayMass(index, 'type', e.target.value)}
-                      className="flex-1 min-w-[120px] p-2 border border-gray-300 rounded focus:ring-2 focus:ring-green-500"
+                      className="flex-1 min-w-[120px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <button
+                      type="button"
                       onClick={() => removeWeekdayMass(index)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -439,38 +448,40 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-lg font-semibold text-gray-800 flex items-center">
-                  <Heart className="w-5 h-5 mr-2 text-purple-600" />
+                <h4 className="text-base font-bold text-gray-900 flex items-center font-sans">
+                  <Heart className="w-4 h-4 mr-2 text-amber-800" />
                   Confession Times
                 </h4>
                 <button
+                  type="button"
                   onClick={addConfession}
-                  className="flex items-center gap-1 px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 rounded-lg hover:bg-amber-100"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </div>
               <div className="space-y-2">
                 {editData.confession.map((confession, index) => (
-                  <div key={index} className="flex gap-2 items-center p-3 bg-purple-50 rounded-lg">
+                  <div key={index} className="flex flex-wrap gap-2 items-center p-3 bg-stone-50 border border-stone-200 rounded-lg">
                     <input
                       type="text"
                       placeholder="Day"
                       value={confession.day || ''}
                       onChange={(e) => updateConfession(index, 'day', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-purple-500"
+                      className="flex-1 min-w-[120px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Time"
                       value={confession.time || ''}
                       onChange={(e) => updateConfession(index, 'time', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-purple-500"
+                      className="flex-1 min-w-[140px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <button
+                      type="button"
                       onClick={() => removeConfession(index)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -481,38 +492,40 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h4 className="text-lg font-semibold text-gray-800 flex items-center">
-                  <Church className="w-5 h-5 mr-2 text-amber-600" />
-                  Special Events & Holy Days
+                <h4 className="text-base font-bold text-gray-900 flex items-center font-sans">
+                  <Church className="w-4 h-4 mr-2 text-amber-800" />
+                  Special Events &amp; Holy Days
                 </h4>
                 <button
+                  type="button"
                   onClick={addSpecialEvent}
-                  className="flex items-center gap-1 px-3 py-1 text-sm bg-amber-100 text-amber-700 rounded hover:bg-amber-200"
+                  className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200 rounded-lg hover:bg-amber-100"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </div>
               <div className="space-y-2">
                 {editData.specialEvents.map((event, index) => (
-                  <div key={index} className="flex gap-2 items-center p-3 bg-amber-50 rounded-lg">
+                  <div key={index} className="flex flex-wrap gap-2 items-center p-3 bg-stone-50 border border-stone-200 rounded-lg">
                     <input
                       type="text"
                       placeholder="Event Name"
                       value={event.name || ''}
                       onChange={(e) => updateSpecialEvent(index, 'name', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-amber-500"
+                      className="flex-1 min-w-[140px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <input
                       type="text"
                       placeholder="Time"
                       value={event.time || ''}
                       onChange={(e) => updateSpecialEvent(index, 'time', e.target.value)}
-                      className="flex-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-amber-500"
+                      className="flex-1 min-w-[120px] p-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700"
                     />
                     <button
+                      type="button"
                       onClick={() => removeSpecialEvent(index)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded"
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

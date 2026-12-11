@@ -99,53 +99,48 @@ const handleSaveAboutSection = async (updatedData) => {
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="bg-white rounded-xl border border-stone-200/90 shadow-sm p-6">
         <SectionHeader
           title="About Our Parish"
-          icon={Info}
-          buttonIcon={Edit3}
+          subtitle="Manage the parish story and photo shown on the website"
           buttonText="Edit About Section"
           onButtonClick={() => setEditingItem('about-section')}
         />
 
-        <div className="space-y-6">
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <div className="bg-blue-50 p-4 rounded-lg">
-                <h3 className="text-lg font-semibold text-gray-800 mb-2">About Text</h3>
-                <p className="text-gray-700 leading-relaxed">
-                  {aboutData.mainDescription}
-                </p>
-              </div>
-            </div>
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="bg-stone-50/70 border border-stone-200 p-5 rounded-xl">
+            <h3 className="text-base font-bold text-gray-900 mb-3 pb-2 border-b border-stone-200 font-sans">
+              About Text
+            </h3>
+            <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+              {aboutData.mainDescription}
+            </p>
+          </div>
 
-            <div>
-              <h3 className="text-lg font-semibold text-gray-800 mb-2 flex items-center">
-                <Image className="w-5 h-5 mr-2 text-green-600" />
-                Parish Image
-              </h3>
-              <div className="bg-green-50 p-4 rounded-lg">
-                {aboutData.image ? (
-                  <div className="relative">
-                    <img
-                      src={aboutData.image}
-                      alt="Parish"
-                      className="w-full h-48 object-cover rounded-lg shadow-md"
-                    />
-                    <div className="absolute top-2 right-2 bg-white bg-opacity-80 px-2 py-1 rounded text-xs text-gray-600">
-                      Current Image
-                    </div>
-                  </div>
-                ) : (
-                  <div className="w-full h-48 bg-gray-200 rounded-lg flex items-center justify-center">
-                    <div className="text-center text-gray-500">
-                      <Image className="w-12 h-12 mx-auto mb-2" />
-                      <p>No image uploaded</p>
-                    </div>
-                  </div>
-                )}
+          <div className="bg-stone-50/70 border border-stone-200 p-5 rounded-xl">
+            <h3 className="text-base font-bold text-gray-900 mb-3 pb-2 border-b border-stone-200 flex items-center font-sans">
+              <Image className="w-4 h-4 mr-2 text-amber-800" />
+              Parish Image
+            </h3>
+            {aboutData.image ? (
+              <div className="relative">
+                <img
+                  src={aboutData.image}
+                  alt="Parish"
+                  className="w-full h-56 object-cover rounded-lg border border-stone-200 shadow-sm"
+                />
+                <div className="absolute top-2.5 right-2.5 bg-white/90 px-2.5 py-1 rounded-md text-xs font-medium text-gray-700 shadow-sm">
+                  Current Image
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="w-full h-56 bg-white border border-dashed border-stone-300 rounded-lg flex items-center justify-center">
+                <div className="text-center text-gray-500">
+                  <Image className="w-10 h-10 mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm">No image uploaded</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
