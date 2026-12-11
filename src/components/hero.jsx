@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { apiUrl, assetUrl } from '../config/api';
 
 const HeroBanner = () => {
@@ -7,43 +8,57 @@ const HeroBanner = () => {
   const [slides, setSlides] = useState([]);
   const [loading, setLoading] = useState(true);
   const [imageErrors, setImageErrors] = useState({});
-  const [preloadedImages, setPreloadedImages] = useState(new Set());
   const [showContent, setShowContent] = useState(false);
-  
+
   const getImageUrl = useCallback((slide) => {
-    if (!slide.image) return '/default-hero.jpg';
+    if (!slide.image) return null;
     return assetUrl(slide.image);
   }, []);
 
   const preloadImages = useCallback((slidesData) => {
     const imagePromises = slidesData.map((slide) => {
       return new Promise((resolve) => {
-        const img = new Image();
         const imageUrl = getImageUrl(slide);
-        
-        img.onload = () => {
-          setPreloadedImages(prev => new Set([...prev, slide._id]));
+        if (!imageUrl) {
           resolve({ success: true, slideId: slide._id });
-        };
-        
+          return;
+        }
+        const img = new Image();
+        img.onload = () => resolve({ success: true, slideId: slide._id });
         img.onerror = () => {
-          setImageErrors(prev => ({ ...prev, [slide._id]: true }));
+          setImageErrors((prev) => ({ ...prev, [slide._id]: true }));
           resolve({ success: false, slideId: slide._id });
         };
-        
         img.src = imageUrl;
       });
     });
 
     Promise.race([
       imagePromises[0] || Promise.resolve(),
-      new Promise(resolve => setTimeout(resolve, 1000))
+      new Promise((resolve) => setTimeout(resolve, 1000)),
     ]).then(() => {
       setShowContent(true);
     });
 
     return Promise.allSettled(imagePromises);
   }, [getImageUrl]);
+
+  const loadFallbackContent = useCallback(() => {
+    setSlides([
+      {
+        _id: 'fallback-1',
+        title: 'Welcome to St. Francis Catholic Church',
+        subtitle: 'Oregun, Ikeja, Lagos',
+        description:
+          'A vibrant Catholic community in the Archdiocese of Lagos dedicated to worship, fellowship, and service.',
+        image: null,
+        cta: {
+          primary: { text: 'Mass Schedule', link: '/#mass-times' },
+          secondary: { text: 'About Our Parish', link: '/about' },
+        },
+      },
+    ]);
+  }, []);
 
   useEffect(() => {
     const fetchSlides = async (retryCount = 0) => {
@@ -52,19 +67,18 @@ const HeroBanner = () => {
 
       try {
         setLoading(true);
-
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
-        
+
         const response = await fetch(apiUrl('/api/hero-slides'), {
           method: 'GET',
           headers: {
-            'Accept': 'application/json',
+            Accept: 'application/json',
             'Content-Type': 'application/json',
           },
-          signal: controller.signal
+          signal: controller.signal,
         });
-        
+
         clearTimeout(timeoutId);
 
         if (!response.ok) {
@@ -77,10 +91,9 @@ const HeroBanner = () => {
           setSlides(data);
           preloadImages(data);
         } else {
-          console.warn('No slides data received or empty array');
+          loadFallbackContent();
           setShowContent(true);
         }
-        
       } catch (error) {
         console.error(`Error fetching hero slides (attempt ${retryCount + 1}):`, error);
 
@@ -88,7 +101,6 @@ const HeroBanner = () => {
           setTimeout(() => fetchSlides(retryCount + 1), retryDelay);
           return;
         } else {
-          console.error('Max retries reached, showing fallback content');
           loadFallbackContent();
           setShowContent(true);
         }
@@ -98,15 +110,15 @@ const HeroBanner = () => {
         }
       }
     };
-    
+
     fetchSlides();
-  }, [preloadImages]);
+  }, [preloadImages, loadFallbackContent]);
 
   useEffect(() => {
     if (slides.length > 1 && showContent) {
       const timer = setInterval(() => {
         setCurrentSlide((prev) => (prev + 1) % slides.length);
-      }, 5000);
+      }, 6000);
       return () => clearInterval(timer);
     }
   }, [slides.length, showContent]);
@@ -123,158 +135,152 @@ const HeroBanner = () => {
     setCurrentSlide(index);
   }, []);
 
-  const loadFallbackContent = useCallback(() => {
-    const fallbackSlides = [
-      {
-        _id: 'fallback-1',
-        title: 'Welcome to Our Parish',
-        subtitle: 'A Community of Faith and Love',
-        description: 'Join us in worship, fellowship, and service as we grow together in faith and build a stronger community.',
-        image: null,
-        cta: {
-          primary: { text: 'Join Us Today', link: '/about' },
-          secondary: { text: 'Learn More', link: '/contact' }
-        }
-      },
-      {
-        _id: 'fallback-2',
-        title: 'Sunday Mass',
-        subtitle: 'Come and Worship With Us',
-        description: 'Experience the joy of community worship. All are welcome to join us for our weekly celebrations.',
-        image: null,
-        cta: {
-          primary: { text: 'Mass Schedule', link: '/schedule' },
-          secondary: { text: 'Contact Us', link: '/contact' }
-        }
-      }
-    ];
-
-    setSlides(fallbackSlides);
-  }, []);
-
-  const handleClick = useCallback((link) => {}, []);
   const slideUrls = useMemo(() => {
-    return slides.map(slide => ({
+    return slides.map((slide) => ({
       ...slide,
-      imageUrl: getImageUrl(slide)
+      imageUrl: getImageUrl(slide),
     }));
   }, [slides, getImageUrl]);
 
+  const renderCtaLink = (cta, isPrimary) => {
+    if (!cta?.text) return null;
+    const rawLink = cta.link || (isPrimary ? '/#mass-times' : '/about');
+
+    const classes = isPrimary
+      ? 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm sm:text-base shadow-lg transition-colors'
+      : 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/40 text-white font-semibold text-sm sm:text-base transition-colors';
+
+    if (rawLink.startsWith('/#') || rawLink.startsWith('#')) {
+      const targetId = rawLink.replace(/^\/?#/, '');
+      return (
+        <a
+          href={`#${targetId}`}
+          onClick={(e) => {
+            const el = document.getElementById(targetId);
+            if (el) {
+              e.preventDefault();
+              el.scrollIntoView({ behavior: 'smooth' });
+            }
+          }}
+          className={classes}
+        >
+          {isPrimary ? <Clock size={18} /> : null}
+          <span>{cta.text}</span>
+          {!isPrimary ? <ArrowRight size={17} /> : null}
+        </a>
+      );
+    }
+
+    return (
+      <Link to={rawLink} className={classes}>
+        <span>{cta.text}</span>
+        {!isPrimary ? <ArrowRight size={17} /> : null}
+      </Link>
+    );
+  };
+
   if (loading && !showContent) {
     return (
-      <div className="relative h-screen bg-gradient-to-br from-amber-900 to-yellow-800">
-        <div className="absolute inset-0 bg-black/30"></div>
+      <section className="relative h-[78vh] min-h-[500px] max-h-[680px] bg-gradient-to-br from-amber-900 to-amber-950">
         <div className="relative z-10 h-full flex items-center">
-          <div className="container mx-auto px-4">
-            <div className="max-w-4xl">
-              <div className="animate-pulse">
-                <div className="h-16 bg-white/20 rounded-lg mb-4 w-3/4"></div>
-                <div className="h-8 bg-white/15 rounded-lg mb-6 w-1/2"></div>
-                <div className="h-6 bg-white/10 rounded-lg mb-2 w-full"></div>
-                <div className="h-6 bg-white/10 rounded-lg mb-8 w-2/3"></div>
-                <div className="flex flex-col sm:flex-row gap-4">
-                  <div className="h-14 bg-amber-800/50 rounded-lg w-40"></div>
-                  <div className="h-14 bg-white/20 rounded-lg w-40"></div>
-                </div>
-              </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
+            <div className="max-w-3xl animate-pulse space-y-4">
+              <div className="h-12 bg-white/20 rounded-lg w-3/4"></div>
+              <div className="h-7 bg-white/15 rounded-lg w-1/2"></div>
+              <div className="h-5 bg-white/10 rounded-lg w-full"></div>
+              <div className="h-5 bg-white/10 rounded-lg w-2/3"></div>
             </div>
           </div>
         </div>
-        
-      
-      </div>
+      </section>
     );
   }
 
   if (slides.length === 0 && !loading) {
     return (
-      <div className="relative h-screen bg-gradient-to-br from-amber-900 to-yellow-800 flex items-center justify-center">
-        <div className="text-center text-white">
-          <h2 className="text-2xl font-bold mb-4">No Hero Slides Found</h2>
-          <p className="text-gray-200">Please add some slides in the admin panel.</p>
+      <section className="relative h-[60vh] min-h-[420px] bg-gradient-to-br from-amber-900 to-amber-950 flex items-center justify-center">
+        <div className="text-center text-white px-4">
+          <h2 className="text-3xl font-bold mb-3">Welcome to St. Francis Catholic Church</h2>
+          <p className="text-amber-100">Oregun, Ikeja, Lagos</p>
         </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <section className="relative h-screen overflow-hidden">
+    <section className="relative h-[78vh] min-h-[520px] max-h-[680px] overflow-hidden bg-amber-950">
       <div className="relative h-full">
         {slideUrls.map((slide, index) => {
-          const hasImageError = imageErrors[slide._id];
+          const hasImageError = imageErrors[slide._id] || !slide.imageUrl;
           const isActive = index === currentSlide;
           const isNext = index === (currentSlide + 1) % slides.length;
           const isPrev = index === (currentSlide - 1 + slides.length) % slides.length;
-          
+
           return (
             <div
               key={slide._id}
-              className={`absolute inset-0 transition-all duration-1000 ${
-                isActive 
-                  ? 'opacity-100 z-20' 
-                  : isNext || isPrev 
-                    ? 'opacity-0 z-10' 
-                    : 'opacity-0 z-0'
+              className={`absolute inset-0 transition-opacity duration-1000 ${
+                isActive ? 'opacity-100 z-20' : isNext || isPrev ? 'opacity-0 z-10' : 'opacity-0 z-0'
               }`}
               style={{
-                display: isActive || isNext || isPrev ? 'block' : 'none'
+                display: isActive || isNext || isPrev ? 'block' : 'none',
               }}
             >
               <div className="absolute inset-0">
-                <div className="absolute inset-0 bg-gradient-to-r from-amber-900/80 to-yellow-800/60 z-10"></div>
-
                 {!hasImageError ? (
                   <img
                     src={slide.imageUrl}
                     alt={slide.title}
                     className="w-full h-full object-cover"
-                    loading={isActive ? "eager" : "lazy"}
-                    style={{
-                      transform: 'translate3d(0, 0, 0)',
-                      willChange: isActive ? 'transform' : 'auto'
-                    }}
+                    loading={isActive ? 'eager' : 'lazy'}
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-amber-800 to-yellow-900 flex items-center justify-center">
-                    <div className="text-center text-white">
-                      <p className="text-xl font-semibold mb-2">Image Not Found</p>
-                      <p className="text-sm opacity-75">Path: {slide.imageUrl}</p>
-                    </div>
-                  </div>
+                  <div className="w-full h-full bg-gradient-to-br from-amber-900 via-amber-800 to-stone-900" />
                 )}
-
-                <div className="absolute inset-0 bg-black/30 z-20"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-stone-950/80 via-amber-950/60 to-black/35 z-10" />
               </div>
 
               <div className="relative z-30 h-full flex items-center">
-                <div className="container mx-auto px-4">
-                  <div className="max-w-4xl">
-                    <h1 
-                      className={`text-5xl md:text-6xl font-bold text-white mb-4 leading-tight drop-shadow-lg transition-all duration-1000 ${
-                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
+                <div className="max-w-7xl mx-auto px-4 sm:px-20 w-full">
+                  <div className="max-w-3xl">
+                    {slide.subtitle && (
+                      <p
+                        className={`text-xs sm:text-sm uppercase tracking-[0.2em] text-amber-300 font-semibold mb-3 transition-all duration-700 ${
+                          isActive ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+                        }`}
+                      >
+                        {slide.subtitle}
+                      </p>
+                    )}
+                    <h1
+                      className={`text-3xl sm:text-5xl md:text-6xl font-bold text-white mb-5 leading-tight drop-shadow-md transition-all duration-700 delay-75 ${
+                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
                       }`}
                     >
                       {slide.title}
                     </h1>
-                    <h2 
-                      className={`text-2xl md:text-3xl text-amber-200 mb-6 font-light drop-shadow-lg transition-all duration-1000 delay-100 ${
-                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
-                      }`}
-                    >
-                      {slide.subtitle}
-                    </h2>
-                    <p 
-                      className={`text-xl text-gray-100 mb-8 max-w-2xl leading-relaxed drop-shadow-md transition-all duration-1000 delay-200 ${
-                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
-                      }`}
-                    >
-                      {slide.description}
-                    </p>
+                    {slide.description && (
+                      <p
+                        className={`text-base sm:text-lg text-amber-50/90 mb-8 max-w-2xl leading-relaxed transition-all duration-700 delay-150 ${
+                          isActive ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
+                        }`}
+                      >
+                        {slide.description}
+                      </p>
+                    )}
                     <div
-                      className={`flex flex-col sm:flex-row gap-4 transition-all duration-1000 delay-300 ${
-                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
+                      className={`flex flex-col sm:flex-row gap-3.5 transition-all duration-700 delay-200 ${
+                        isActive ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
                       }`}
                     >
+                      {renderCtaLink(
+                        slide.cta?.primary || { text: 'Mass Schedule', link: '/#mass-times' },
+                        true
+                      )}
+                      {renderCtaLink(
+                        slide.cta?.secondary || { text: 'About Our Parish', link: '/about' },
+                        false
+                      )}
                     </div>
                   </div>
                 </div>
@@ -287,30 +293,33 @@ const HeroBanner = () => {
       {slides.length > 1 && (
         <>
           <button
+            type="button"
             onClick={prevSlide}
-            className="absolute left-4 top-1/2 transform -translate-y-1/2 z-40 bg-amber-800/60 hover:bg-amber-800/80 text-white p-3 rounded-full transition-all hover:scale-110"
+            className="hidden sm:flex items-center justify-center absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-black/30 hover:bg-amber-900/80 backdrop-blur-sm text-white w-11 h-11 rounded-full transition-colors border border-white/20"
             aria-label="Previous slide"
           >
-            <ChevronLeft size={24} />
+            <ChevronLeft size={22} />
           </button>
           <button
+            type="button"
             onClick={nextSlide}
-            className="absolute right-4 top-1/2 transform -translate-y-1/2 z-40 bg-amber-800/60 hover:bg-amber-800/80 text-white p-3 rounded-full transition-all hover:scale-110"
+            className="hidden sm:flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-black/30 hover:bg-amber-900/80 backdrop-blur-sm text-white w-11 h-11 rounded-full transition-colors border border-white/20"
             aria-label="Next slide"
           >
-            <ChevronRight size={24} />
+            <ChevronRight size={22} />
           </button>
         </>
       )}
 
       {slides.length > 1 && (
-        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 z-40 flex space-x-3">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center space-x-2.5">
           {slides.map((_, index) => (
             <button
               key={index}
+              type="button"
               onClick={() => goToSlide(index)}
-              className={`w-3 h-3 rounded-full transition-all hover:scale-125 ${
-                index === currentSlide ? 'bg-amber-200' : 'bg-white/50'
+              className={`h-1.5 rounded-full transition-all ${
+                index === currentSlide ? 'w-8 bg-amber-300' : 'w-2.5 bg-white/50 hover:bg-white/80'
               }`}
               aria-label={`Go to slide ${index + 1}`}
             />

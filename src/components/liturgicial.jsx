@@ -82,59 +82,83 @@ const LiturgicalCalendar = () => {
   }
 
   return (
-    <section className="py-16 px-4 transition-opacity duration-500">
+    <section className="py-16 sm:py-20 px-4 sm:px-6 bg-white border-t border-gray-200/70">
       <div className="max-w-6xl mx-auto">
-        <h2 className="text-4xl font-bold mb-8 text-primary text-center">Liturgical Calendar Highlights</h2>
-        
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-primary mb-2">
+            Church Year
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-primary mb-3">
+            Liturgical Calendar Highlights
+          </h2>
+          <p className="text-gray-600 text-base">
+            Key feast days, seasons, and parish liturgical observances.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {events.slice(0, visibleCount).map((event) => (
-            <div 
-              key={event._id} 
-              className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow"
+            <div
+              key={event._id}
+              className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between overflow-hidden"
             >
-              <div className="p-6">
-                <div className="flex items-center mb-4">
-                  <BookOpen className="h-8 w-8 text-secondary mr-3" />
-                  <h3 className="text-xl font-semibold text-gray-900">{event.name}</h3>
+              <div className="h-1 bg-primary/80" />
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <span className="inline-block px-2.5 py-0.5 bg-purple-50 text-primary border border-purple-100 rounded-full text-xs font-semibold">
+                      {event.liturgicalSeason}
+                    </span>
+                    {event.isHighlight && (
+                      <span className="inline-block px-2.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-xs font-semibold">
+                        Featured
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-start space-x-3 mb-3">
+                    <BookOpen className="h-5 w-5 text-primary mt-1 shrink-0" />
+                    <h3 className="text-lg font-bold text-gray-900 leading-snug">{event.name}</h3>
+                  </div>
+
+                  <p className="text-gray-600 text-sm leading-relaxed mb-5 line-clamp-3">
+                    {event.description}
+                  </p>
                 </div>
-                
-                <div className="flex items-center mb-3 text-gray-600">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+
+                <div className="pt-3 border-t border-gray-100 flex items-center text-xs text-gray-500 font-medium">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-4 w-4 mr-1.5 text-primary/70"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
                   </svg>
                   <span>{formatDate(event.date)}</span>
-                </div>
-                
-                <p className="text-gray-700 mb-4 line-clamp-3">
-                  {event.description}
-                </p>
-                
-                <div className="flex justify-between items-center">
-                  <span className="inline-block px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-                    {event.liturgicalSeason}
-                  </span>
-                  
-                  {event.isHighlight && (
-                    <span className="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                      Featured
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
-        
+
         {visibleCount < events.length && (
           <div className="text-center mt-10">
             <button
+              type="button"
               onClick={loadMoreEvents}
-              className="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
+              className="inline-flex items-center bg-primary hover:opacity-90 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-opacity"
             >
               Load More Events
-              <ChevronRight className="h-5 w-5 ml-2" />
+              <ChevronRight className="h-4 w-4 ml-1.5" />
             </button>
-            <p className="text-gray-500 mt-2 text-sm">
+            <p className="text-gray-500 mt-2 text-xs">
               Showing {Math.min(visibleCount, events.length)} of {events.length} events
             </p>
           </div>

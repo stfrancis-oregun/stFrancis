@@ -107,14 +107,17 @@ const DonationBlog = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <header className="bg-white">
+      <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-6 py-12">
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              Our Blog
+            <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-amber-800 mb-2">
+              Parish News &amp; Reflections
+            </span>
+            <h1 className="text-4xl font-bold text-gray-900 mb-3">
+              Parish Blog
             </h1>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto mb-6">
-              Stories and updates from our community impact initiatives
+            <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto mb-6">
+              Announcements, pastoral reflections, and community updates from St. Francis Parish
             </p>
             <div className="max-w-xl mx-auto">
               <input
@@ -122,7 +125,7 @@ const DonationBlog = () => {
                 value={searchQuery}
                 onChange={handleSearch}
                 placeholder="Search blog posts..."
-                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
+                className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-700 text-gray-700"
               />
             </div>
           </div>
@@ -144,7 +147,7 @@ const DonationBlog = () => {
                     <img 
                       src={assetUrl(activeImage.url)} 
                       alt={activeImage.alt || "Blog post image"}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50">
@@ -161,8 +164,8 @@ const DonationBlog = () => {
                 </div>
 
                 <div className="p-6">
-                  <h3 className="text-xl font-semibold text-gray-900 mb-3 line-clamp-2">
-                    {post.header || "Healthcare, food for marginalized children"}
+                  <h3 className="text-xl font-bold text-gray-900 mb-3 line-clamp-2">
+                    {post.header || "Parish Update"}
                   </h3>
 
                   <div className="flex items-center text-sm text-gray-500 mb-4">
@@ -181,9 +184,9 @@ const DonationBlog = () => {
 
                   <button 
                     onClick={() => openModal(post)}
-                    className="text-blue-600 hover:text-blue-700 text-sm font-medium uppercase tracking-wide transition-colors duration-200"
+                    className="text-amber-800 hover:text-amber-950 text-sm font-semibold uppercase tracking-wide transition-colors duration-200"
                   >
-                    View Full Post
+                    Read Full Post →
                   </button>
                 </div>
               </article>
@@ -197,7 +200,7 @@ const DonationBlog = () => {
           <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b">
               <h2 className="text-2xl font-bold text-gray-900">
-                {selectedPost.header || "Healthcare, food for marginalized children"}
+                {selectedPost.header || "Parish Update"}
               </h2>
               <button
                 onClick={closeModal}

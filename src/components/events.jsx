@@ -63,37 +63,50 @@ const EventsSection = () => {
   }
 
   return (
-    <section className="py-16 px-4 bg-gray-50">
+    <section className="py-16 sm:py-20 px-4 sm:px-6 bg-gray-50 border-t border-gray-200/70">
       <div className="max-w-6xl mx-auto">
-        <h2 className="text-4xl font-bold text-center mb-12 text-red-900">Church Events</h2>
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-red-800 mb-2">
+            Parish Life
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-red-900 mb-3">Church Events</h2>
+          <p className="text-gray-600 text-base">
+            Upcoming gatherings, feasts, and community activities in our parish.
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
           {events.length > 0 ? (
             events.map((event, index) => (
-              <div key={index} className="bg-white p-6 rounded-lg shadow-lg">
-                <div className="flex items-center mb-4">
-                  <Calendar className="h-6 w-6 text-red-900 mr-2" />
-                  <span className="text-sm text-gray-500">{formatDate(event.date)}</span>
+              <div
+                key={event._id || index}
+                className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+              >
+                <div>
+                  <div className="inline-flex items-center px-3 py-1 rounded-full bg-red-50 text-red-900 text-xs font-semibold mb-4 border border-red-100">
+                    <Calendar className="h-3.5 w-3.5 mr-1.5" />
+                    <span>{formatDate(event.date)}</span>
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">{event.title}</h3>
+                  <p className="text-gray-600 text-sm leading-relaxed mb-5">{event.description}</p>
                 </div>
-                <h3 className="text-xl font-semibold mb-2">{event.title}</h3>
-                <p className="text-gray-600 mb-4">
-                  {event.description}
-                </p>
-                <div className="grid grid-cols-2 gap-4 text-sm">
+
+                <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-gray-600">
                   {event.time && (
                     <div className="flex items-center">
-                      <Clock className="h-4 w-4 text-gray-500 mr-2" />
+                      <Clock className="h-4 w-4 text-red-800 mr-2 shrink-0" />
                       <span>{event.time}</span>
                     </div>
                   )}
                   {event.location && (
                     <div className="flex items-center">
-                      <MapPin className="h-4 w-4 text-gray-500 mr-2" />
+                      <MapPin className="h-4 w-4 text-red-800 mr-2 shrink-0" />
                       <span>{event.location}</span>
                     </div>
                   )}
                   {event.coordinator && (
-                    <div className="flex items-center col-span-2">
-                      <Users className="h-4 w-4 text-gray-500 mr-2" />
+                    <div className="flex items-center sm:col-span-2">
+                      <Users className="h-4 w-4 text-red-800 mr-2 shrink-0" />
                       <span>Coordinator: {event.coordinator}</span>
                     </div>
                   )}
@@ -101,9 +114,9 @@ const EventsSection = () => {
               </div>
             ))
           ) : (
-            <div className="col-span-2 text-center py-8">
-              <Calendar className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-500">No events scheduled</p>
+            <div className="col-span-2 text-center py-10 bg-white rounded-xl border border-gray-200">
+              <Calendar className="h-10 w-10 text-gray-400 mx-auto mb-3" />
+              <p className="text-gray-500 text-sm">No events scheduled</p>
             </div>
           )}
         </div>

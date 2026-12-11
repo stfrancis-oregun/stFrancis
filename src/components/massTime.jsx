@@ -1,99 +1,59 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Calendar, MapPin, ChevronDown, ChevronUp, Star } from 'lucide-react';
+import { Clock, Calendar, MapPin, CheckCircle2, Church } from 'lucide-react';
 import { apiUrl } from '../config/api';
 
 const MassScheduleComponent = () => {
-  const [massSchedule, setMassSchedule] = useState([]);
+  const [sundaySchedule, setSundaySchedule] = useState({ masses: [], isToday: false });
+  const [weekdaySchedule, setWeekdaySchedule] = useState([]);
   const [confessionSchedule, setConfessionSchedule] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [expandedSections, setExpandedSections] = useState({});
-
-  const toggleSection = (day) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [day]: !prev[day]
-    }));
-  };
-
-  const getDayName = (dayIndex) => {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    return days[dayIndex];
-  };
-
-  const getCurrentDay = () => {
-    return new Date().getDay();
-  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         const response = await fetch(apiUrl('/api/mass-schedule'));
-        
         if (!response.ok) throw new Error('Failed to fetch mass schedule');
-        
         const data = await response.json();
 
         const weekdaysByDay = {};
-        data.weekday.forEach(mass => {
-          let dayKey = mass.day.toLowerCase();
-
+        (data.weekday || []).forEach((mass) => {
+          let dayKey = (mass.day || '').toLowerCase();
           if (dayKey === 'tuedays') dayKey = 'tuesday';
 
           const dayMap = {
-            'monday': 'Monday',
-            'tuesday': 'Tuesday', 
-            'wednesday': 'Wednesday',
-            'thursday': 'Thursday',
-            'friday': 'Friday',
-            'saturday': 'Saturday'
+            monday: 'Monday',
+            tuesday: 'Tuesday',
+            wednesday: 'Wednesday',
+            thursday: 'Thursday',
+            friday: 'Friday',
+            saturday: 'Saturday',
           };
-          
+
           const properDay = dayMap[dayKey];
           if (properDay) {
-            if (!weekdaysByDay[properDay]) {
-              weekdaysByDay[properDay] = [];
-            }
+            if (!weekdaysByDay[properDay]) weekdaysByDay[properDay] = [];
             weekdaysByDay[properDay].push(mass);
           }
         });
 
-        const today = getCurrentDay();
-        const todayName = getDayName(today);
+        const today = new Date().getDay();
 
-        const schedule = [];
-
-        schedule.push({
-          day: 'Sunday',
-          dayIndex: 0,
+        setSundaySchedule({
           masses: data.sunday || [],
           isToday: today === 0,
-          color: 'blue'
         });
 
-        ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].forEach((day, index) => {
-          schedule.push({
-            day: day,
-            dayIndex: index + 1,
+        const orderedDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        setWeekdaySchedule(
+          orderedDays.map((day, idx) => ({
+            day,
             masses: weekdaysByDay[day] || [],
-            isToday: today === (index + 1),
-            color: 'amber'
-          });
-        });
+            isToday: today === idx + 1,
+          }))
+        );
 
-        schedule.push({
-          day: 'Saturday',
-          dayIndex: 6,
-          masses: weekdaysByDay['Saturday'] || [],
-          isToday: today === 6,
-          color: 'emerald'
-        });
-        
-        setMassSchedule(schedule);
         setConfessionSchedule(data.confession || []);
-
-        setExpandedSections({ [todayName]: true });
-        
         setLoading(false);
       } catch (err) {
         setError(err.message);
@@ -106,232 +66,252 @@ const MassScheduleComponent = () => {
 
   if (loading) {
     return (
-      <div className=" mx-auto p-6 min-h-screen bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-amber-900 mx-auto mb-4"></div>
-          <p className="text-xl text-amber-900">Loading Mass Schedule...</p>
+      <section id="mass-times" className="py-16 px-4 sm:px-6 bg-amber-50/40">
+        <div className="max-w-6xl mx-auto">
+          <div className="text-center mb-10 animate-pulse space-y-3">
+            <div className="h-4 w-36 bg-amber-200/70 rounded mx-auto" />
+            <div className="h-9 w-64 bg-amber-200/70 rounded mx-auto" />
+          </div>
+          <div className="grid md:grid-cols-2 gap-6 mb-6">
+            <div className="h-48 bg-white rounded-2xl border border-amber-100 animate-pulse" />
+            <div className="h-48 bg-white rounded-2xl border border-amber-100 animate-pulse" />
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="h-36 bg-white rounded-xl border border-amber-100 animate-pulse" />
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
     );
   }
 
   if (error) {
     return (
-      <div className=" mx-auto p-6 min-h-screen bg-gradient-to-br from-amber-50 to-orange-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <p className="text-xl text-red-600 mb-2">Error Loading Schedule</p>
-          <p className="text-amber-800 mb-4">{error}</p>
-          <button 
+      <section id="mass-times" className="py-16 px-4 sm:px-6 bg-amber-50/40">
+        <div className="max-w-xl mx-auto text-center bg-white rounded-2xl border border-amber-200 p-8 shadow-sm">
+          <p className="text-lg font-semibold text-red-700 mb-2">Error Loading Schedule</p>
+          <p className="text-sm text-gray-600 mb-5">{error}</p>
+          <button
+            type="button"
             onClick={() => window.location.reload()}
-            className="bg-amber-900 text-white px-6 py-3 rounded-lg font-semibold hover:bg-amber-800 transition-colors shadow-sm"
+            className="bg-amber-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-amber-900 transition-colors"
           >
             Try Again
           </button>
         </div>
-      </div>
+      </section>
     );
   }
 
-  const getColorClasses = (color, isToday) => {
-    const colors = {
-      blue: {
-        border: isToday ? 'border-blue-500' : 'border-blue-200',
-        bg: isToday ? 'bg-blue-50' : 'bg-white',
-        header: isToday ? 'bg-blue-600' : 'bg-blue-100',
-        text: isToday ? 'text-white' : 'text-blue-900',
-        accent: 'bg-blue-100 text-blue-900'
-      },
-      amber: {
-        border: isToday ? 'border-amber-500' : 'border-amber-200',
-        bg: isToday ? 'bg-amber-50' : 'bg-white',
-        header: isToday ? 'bg-amber-600' : 'bg-amber-100',
-        text: isToday ? 'text-white' : 'text-amber-900',
-        accent: 'bg-amber-100 text-amber-900'
-      },
-      emerald: {
-        border: isToday ? 'border-emerald-500' : 'border-emerald-200',
-        bg: isToday ? 'bg-emerald-50' : 'bg-white',
-        header: isToday ? 'bg-emerald-600' : 'bg-emerald-100',
-        text: isToday ? 'text-white' : 'text-emerald-900',
-        accent: 'bg-emerald-100 text-emerald-900'
-      }
-    };
-    return colors[color] || colors.amber;
-  };
-
-  const getLocationShortName = (type) => {
-    if (type.includes('St. Francis')) {
-      return 'St. Francis Oregun';
-    } else if (type.includes('Mother of Perpetual Help')) {
-      return 'Mother of Perpetual Help Ikosi Ketu';
-    }
-    return type;
-  };
+  const sundayMasses = sundaySchedule.masses || [];
 
   return (
-    <div className=" mx-auto p-6 min-h-screen bg-gradient-to-br from-amber-50 to-orange-50">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4 shadow-lg">
-          <Calendar className="w-8 h-8 text-amber-900" />
+    <section id="mass-times" className="py-16 sm:py-20 px-4 sm:px-6 bg-amber-50/40 border-b border-amber-100/70">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-amber-800 mb-2">
+            Worship &amp; Sacraments
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-amber-950 mb-3">
+            Mass &amp; Confession Schedule
+          </h2>
+          <p className="text-gray-600 text-base">
+            Join our parish family for the celebration of the Holy Eucharist and the Sacrament of Reconciliation.
+          </p>
         </div>
-        <h1 className="text-4xl font-bold text-amber-900 mb-2">Mass Schedule</h1>
-        <p className="text-lg text-amber-700">Join us for the celebration of the Holy Eucharist</p>
-      </div>
 
-      <div className="grid lg:grid-cols-2 gap-4 mb-8">
-        {massSchedule.map((daySchedule, index) => {
-          const isExpanded = expandedSections[daySchedule.day];
-          const colorClasses = getColorClasses(daySchedule.color, daySchedule.isToday);
-          
-          return (
-            <div 
-              key={index} 
-              className={`rounded-xl shadow-lg border-2 transition-all duration-300 ${colorClasses.border} ${colorClasses.bg}`}
-            >
-              <div 
-                className={`p-4 rounded-t-xl cursor-pointer hover:opacity-90 transition-opacity ${colorClasses.header}`}
-                onClick={() => toggleSection(daySchedule.day)}
+        {/* Featured row: Sunday Mass & Confession */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <div className="bg-white rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden flex flex-col">
+            <div className="bg-amber-900 px-6 py-4 flex items-center justify-between text-white">
+              <div className="flex items-center space-x-2.5">
+                <Church className="w-5 h-5 text-amber-200" />
+                <h3 className="text-lg font-semibold font-sans">Sunday Masses</h3>
+              </div>
+              {sundaySchedule.isToday && (
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-200 text-amber-950">
+                  Today
+                </span>
+              )}
+            </div>
+            <div className="p-6 divide-y divide-amber-100 flex-1 flex flex-col justify-center">
+              {sundayMasses.length > 0 ? (
+                sundayMasses.map((mass, idx) => (
+                  <div
+                    key={idx}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-9 h-9 rounded-full bg-amber-50 border border-amber-200/80 flex items-center justify-center shrink-0">
+                        <Clock className="w-4 h-4 text-amber-800" />
+                      </div>
+                      <div>
+                        <p className="text-base font-bold text-gray-900">{mass.time}</p>
+                        <p className="text-xs text-gray-500">{mass.type || 'Sunday Mass'}</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-medium text-amber-800 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-100">
+                        {mass.language || 'English'}
+                      </span>
+                      {mass.special && (
+                        <p className="text-xs text-amber-700 mt-1">{mass.special}</p>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-gray-500 text-center py-4">No Sunday Masses listed.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-amber-200/80 shadow-sm overflow-hidden flex flex-col">
+            <div className="bg-amber-800 px-6 py-4 flex items-center justify-between text-white">
+              <div className="flex items-center space-x-2.5">
+                <Calendar className="w-5 h-5 text-amber-200" />
+                <h3 className="text-lg font-semibold font-sans">Confession</h3>
+              </div>
+              <span className="text-xs text-amber-100 font-medium">Reconciliation</span>
+            </div>
+            <div className="p-6 divide-y divide-amber-100 flex-1 flex flex-col justify-center">
+              {confessionSchedule.length > 0 ? (
+                confessionSchedule.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-4"
+                  >
+                    <div>
+                      <p className="text-base font-semibold text-gray-900">{item.day}</p>
+                      {item.details && (
+                        <p className="text-xs text-gray-500 mt-0.5">{item.details}</p>
+                      )}
+                    </div>
+                    <span className="text-sm font-medium text-amber-900 bg-amber-50 px-3 py-1 rounded-md border border-amber-100 shrink-0">
+                      {item.time}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-4">
+                  <p className="text-sm font-medium text-gray-800">Available immediately after Mass</p>
+                  <p className="text-xs text-gray-500 mt-1">Or by appointment at the Parish Office</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Weekday & Saturday Masses */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-xl font-bold text-amber-950">Weekday &amp; Saturday Masses</h3>
+            <span className="text-xs font-medium text-gray-500 hidden sm:inline">
+              All times in WAT (Lagos)
+            </span>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {weekdaySchedule.map((dayItem) => (
+              <div
+                key={dayItem.day}
+                className={`bg-white rounded-xl p-5 transition-shadow ${
+                  dayItem.isToday
+                    ? 'border-2 border-amber-700 shadow-md'
+                    : 'border border-amber-200/70 shadow-sm hover:shadow'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <h2 className={`text-lg font-bold ${colorClasses.text}`}>
-                      {daySchedule.day}
-                    </h2>
-                    {daySchedule.isToday && (
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-white bg-opacity-90 text-amber-900 flex items-center">
-                        <Star className="w-3 h-3 mr-1" />
+                <div className="flex items-center justify-between pb-3 mb-3 border-b border-amber-100">
+                  <div className="flex items-center space-x-2">
+                    <h4 className="text-base font-bold text-gray-900 font-sans">{dayItem.day}</h4>
+                    {dayItem.isToday && (
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
                         Today
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <span className={`text-sm ${colorClasses.text} opacity-75`}>
-                      {daySchedule.masses.length} Mass{daySchedule.masses.length !== 1 ? 'es' : ''}
-                    </span>
-                    {isExpanded ? 
-                      <ChevronUp className={`w-4 h-4 ${colorClasses.text}`} /> : 
-                      <ChevronDown className={`w-4 h-4 ${colorClasses.text}`} />
-                    }
-                  </div>
+                  <span className="text-xs font-medium text-gray-500">
+                    {dayItem.masses.length} Mass{dayItem.masses.length !== 1 ? 'es' : ''}
+                  </span>
                 </div>
 
-                {!isExpanded && daySchedule.masses.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {daySchedule.masses.slice(0, 2).map((mass, idx) => (
-                      <span key={idx} className="px-2 py-1 bg-white bg-opacity-90 rounded text-xs font-medium text-gray-700">
-                        {mass.time}
-                      </span>
+                {dayItem.masses.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {dayItem.masses.map((mass, idx) => (
+                      <div key={idx} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center space-x-2 text-gray-900 font-semibold">
+                          <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                          <span>{mass.time}</span>
+                        </div>
+                        <span className="text-xs text-gray-600">{mass.type || 'Daily Mass'}</span>
+                      </div>
                     ))}
-                    {daySchedule.masses.length > 2 && (
-                      <span className="px-2 py-1 bg-white bg-opacity-75 rounded text-xs font-medium text-gray-600">
-                        +{daySchedule.masses.length - 2} more
-                      </span>
-                    )}
                   </div>
+                ) : (
+                  <p className="text-xs text-gray-500">No masses scheduled</p>
                 )}
               </div>
+            ))}
+          </div>
+        </div>
 
-              {isExpanded && (
-                <div className="p-4 space-y-3">
-                  {daySchedule.masses.length > 0 ? (
-                    daySchedule.masses.map((mass, massIndex) => (
-                      <div key={massIndex} className="flex items-start space-x-3 p-3 rounded-lg bg-white shadow-sm border border-gray-200">
-                        <div className="flex-shrink-0">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center ${colorClasses.accent}`}>
-                            <Clock className="w-5 h-5" />
-                          </div>
-                        </div>
-                        <div className="flex-grow min-w-0">
-                          <h4 className="font-semibold text-gray-900 text-sm">{mass.time}</h4>
-                          <p className="text-gray-700 text-xs mt-1">{getLocationShortName(mass.type)}</p>
-                          <div className="flex items-center justify-between mt-2">
-                            <span className="text-xs text-gray-600">{mass.language || 'English'}</span>
-                            {mass.special && (
-                              <span className="px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
-                                {mass.special}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="p-4 rounded-lg bg-gray-50 border border-gray-200 text-center text-gray-600 text-sm">
-                      No masses scheduled for this day
-                    </div>
-                  )}
+        {/* Locations & Quick Info */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl border border-amber-200/70 shadow-sm p-6">
+            <div className="flex items-center space-x-2.5 mb-4 pb-3 border-b border-amber-100">
+              <MapPin className="w-5 h-5 text-amber-800" />
+              <h3 className="text-lg font-bold text-amber-950 font-sans">Our Parish Locations</h3>
+            </div>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-semibold text-gray-900">St. Francis Catholic Church</p>
+                  <p className="text-gray-600 text-xs mt-0.5">Oregun, Ikeja, Lagos</p>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mb-8">
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-green-200">
-          <div className="flex items-center mb-4">
-            <Calendar className="w-6 h-6 text-green-900 mr-3" />
-            <h3 className="text-xl font-bold text-green-900">Confession</h3>
-          </div>
-          {confessionSchedule.length > 0 ? (
-            <div className="grid sm:grid-cols-2 gap-3">
-              {confessionSchedule.map((confession, index) => (
-                <div key={index} className="p-3 bg-green-50 rounded-lg border border-green-200">
-                  <h4 className="font-semibold text-green-900 text-sm">{confession.day}</h4>
-                  <p className="text-green-700 text-xs mt-1">{confession.time}</p>
-                  {confession.details && (
-                    <p className="text-green-600 text-xs mt-1">{confession.details}</p>
-                  )}
+                <span className="text-xs font-medium text-amber-800 bg-amber-50 px-2.5 py-1 rounded border border-amber-100 shrink-0">
+                  Main Parish
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-4 pt-3 border-t border-amber-50">
+                <div>
+                  <p className="font-semibold text-gray-900">Mother of Perpetual Help</p>
+                  <p className="text-gray-600 text-xs mt-0.5">Ikosi Ketu, Lagos</p>
                 </div>
-              ))}
+                <span className="text-xs font-medium text-gray-600 bg-gray-50 px-2.5 py-1 rounded border border-gray-200 shrink-0">
+                  Outstation
+                </span>
+              </div>
             </div>
-          ) : (
-            <div className="p-4 bg-green-50 rounded-lg border border-green-200 text-center">
-              <p className="text-green-700 text-sm">Available immediately after Mass</p>
-              <p className="text-green-600 text-xs mt-1">Or by appointment</p>
+          </div>
+
+          <div className="bg-white rounded-xl border border-amber-200/70 shadow-sm p-6">
+            <div className="flex items-center space-x-2.5 mb-4 pb-3 border-b border-amber-100">
+              <Calendar className="w-5 h-5 text-amber-800" />
+              <h3 className="text-lg font-bold text-amber-950 font-sans">Quick Info</h3>
             </div>
-          )}
+            <ul className="space-y-2.5 text-sm text-gray-700">
+              <li className="flex items-center space-x-2.5">
+                <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Arrive 10–15 minutes early before Mass begins</span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Confession is immediately after Mass</span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Special arrangements apply for solemnities and feasts</span>
+              </li>
+              <li className="flex items-center space-x-2.5">
+                <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>Contact the Parish Office for private Mass intentions</span>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
-
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-amber-200">
-          <div className="flex items-center mb-3">
-            <MapPin className="w-5 h-5 text-amber-900 mr-2" />
-            <h3 className="text-lg font-bold text-amber-900">Our Locations</h3>
-          </div>
-          <div className="space-y-3 text-sm">
-            <div className="p-2 bg-amber-50 rounded border border-amber-200">
-              <p className="font-medium text-amber-900">St. Francis Catholic Church</p>
-              <p className="text-amber-700">Oregun, Lagos</p>
-            </div>
-            <div className="p-2 bg-amber-50 rounded border border-amber-200">
-              <p className="font-medium text-amber-900">Mother of Perpetual Help</p>
-              <p className="text-amber-700">Ikosi Ketu, Lagos</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl shadow-lg p-6 border border-amber-200">
-          <div className="flex items-center mb-3">
-            <Calendar className="w-5 h-5 text-amber-900 mr-2" />
-            <h3 className="text-lg font-bold text-amber-900">Quick Info</h3>
-          </div>
-          <ul className="space-y-2 text-amber-800 text-sm">
-            <li>• Arrive 10-15 minutes early</li>
-            <li>• Confession is immediately after Mass</li>
-            <li>• Special arrangements for feasts</li>
-            <li>• Call for private Mass requests</li>
-          </ul>
-        </div>
-      </div>
-
-    </div>
+    </section>
   );
 };
 
