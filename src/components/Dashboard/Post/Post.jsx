@@ -35,8 +35,8 @@ const DonationAdmin = () => {
         const data = await response.json();
         setSections(data);
       } catch (error) {
-        console.error('Error fetching donation data:', error);
-        setError('Failed to load donation data: ' + error.message);
+        console.error('Error fetching blog posts:', error);
+        setError('Failed to load blog posts: ' + error.message);
       } finally {
         setIsLoading(false);
       }
@@ -75,59 +75,62 @@ const DonationAdmin = () => {
   };
 
   const handleImageUpload = async (e) => {
-    const files = Array.from(e.target.files);
+    const files = Array.from(e.target.files || []);
     const token = localStorage.getItem('token');
 
+    if (!token) {
+      alert('Session expired. Please log in again.');
+      window.location.href = '/login';
+      return;
+    }
+
     for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert(`"${file.name}" exceeds the 5MB upload limit. Please choose a smaller image.`);
+        continue;
+      }
+
       try {
         const uploadData = new FormData();
         uploadData.append('image', file);
 
         const response = await fetch(apiUrl('/api/donation-sections/upload'), {
           method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          headers: { Authorization: `Bearer ${token}` },
           body: uploadData,
         });
 
-        if (response.ok) {
-          const uploaded = await response.json();
-          setFormData((prev) => ({
-            ...prev,
-            images: [
-              ...prev.images,
-              {
-                id: `temp-${Date.now()}-${Math.random()}`,
-                url: uploaded.url,
-                alt: file.name.split('.')[0],
-                isActive: prev.images.length === 0,
-                isNew: true,
-              },
-            ],
-          }));
-          continue;
+        if (response.status === 401) {
+          alert('Session expired. Please log in again.');
+          window.location.href = '/login';
+          return;
         }
-      } catch (err) {
-        console.warn('File upload fallback to DataURL:', err.message);
-      }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          throw new Error(errBody.message || 'Image upload failed');
+        }
+
+        const uploaded = await response.json();
         setFormData((prev) => ({
           ...prev,
           images: [
             ...prev.images,
             {
               id: `temp-${Date.now()}-${Math.random()}`,
-              url: event.target.result,
+              url: uploaded.url,
               alt: file.name.split('.')[0],
               isActive: prev.images.length === 0,
               isNew: true,
             },
           ],
         }));
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        console.error('Blog image upload failed:', err);
+        alert(`Failed to upload "${file.name}": ${err.message}`);
+      }
     }
+    e.target.value = '';
   };
 
   const setActiveImage = (imageId) => {
@@ -199,13 +202,12 @@ const DonationAdmin = () => {
       }
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to save donation section');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to save blog post');
       }
 
       const result = await response.json();
-      console.log('Save successful:', result);
-      
+
       if (mode === 'create') {
         setSections(prev => [result, ...prev]);
       } else {
@@ -215,22 +217,22 @@ const DonationAdmin = () => {
       }
       
       setMode('list');
-      alert('Donation section saved successfully!');
+      alert(mode === 'create' ? 'Blog post created successfully!' : 'Blog post updated successfully!');
     } catch (error) {
-      console.error('Save error:', error);
+      console.error('Blog save error:', error);
       
       if (error.message.includes('must be logged in') || 
           error.message.includes('Session expired')) {
         alert(error.message);
         window.location.href = '/login';
       } else {
-        alert('Failed to save donation section: ' + error.message);
+        alert('Failed to save blog post: ' + error.message);
       }
     }
   };
 
   const deleteSection = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this donation section?')) {
+    if (!window.confirm('Are you sure you want to delete this blog post?')) {
       return;
     }
     
@@ -243,15 +245,15 @@ const DonationAdmin = () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to delete donation section');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete blog post');
       }
 
       setSections(prev => prev.filter(section => section._id !== id));
-      alert('Donation section deleted successfully!');
+      alert('Blog post deleted successfully!');
     } catch (error) {
-      console.error('Delete error:', error);
-      alert('Failed to delete donation section: ' + error.message);
+      console.error('Blog delete error:', error);
+      alert('Failed to delete blog post: ' + error.message);
     }
   };
 
@@ -261,8 +263,8 @@ const DonationAdmin = () => {
     return (
       <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading donation data...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-700 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading blog posts...</p>
         </div>
       </div>
     );
@@ -315,20 +317,14 @@ const DonationAdmin = () => {
                     />
                   ) : (
                     <div className="bg-gray-200 border-2 border-dashed rounded-xl w-full h-64 sm:h-80 flex items-center justify-center">
-                      <span className="text-gray-500">No image selected</span>
+                      <span className="text-gray-500">No cover image</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-black bg-opacity-30"></div>
-                  <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6">
-                    <button className="bg-red-500 hover:bg-red-600 text-white px-4 sm:px-8 py-2 sm:py-3 rounded-md font-semibold transition-colors duration-200 shadow-lg text-sm sm:text-base">
-                      DONATE NOW
-                    </button>
-                  </div>
                 </div>
                 
                 <div className="lg:w-1/2 bg-white p-6 sm:p-8 lg:p-12">
                   <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-800 mb-4 sm:mb-6">
-                    {formData.header || "Donation Section Header"}
+                    {formData.header || "Blog Post Title"}
                   </h2>
                   
                   <div
@@ -524,11 +520,11 @@ const DonationAdmin = () => {
           <div className="flex gap-2 sm:gap-3">
             <button
               onClick={() => setPreviewMode(true)}
-              disabled={formData.images.length === 0}
+              disabled={!formData.header?.trim() && !stripHtmlToText(formData.paragraph)}
               className={`px-3 sm:px-4 py-2 rounded-md flex items-center gap-2 text-sm sm:text-base transition-colors ${
-                formData.images.length === 0
+                !formData.header?.trim() && !stripHtmlToText(formData.paragraph)
                   ? "bg-gray-400 cursor-not-allowed text-white"
-                  : "bg-blue-600 hover:bg-blue-700 text-white"
+                  : "bg-amber-700 hover:bg-amber-800 text-white"
               }`}
             >
               <Eye size={16} />
@@ -536,9 +532,9 @@ const DonationAdmin = () => {
             </button>
             <button
               onClick={handleSave}
-              disabled={!formData.header || !stripHtmlToText(formData.paragraph) || formData.images.length === 0}
+              disabled={!formData.header?.trim() || !stripHtmlToText(formData.paragraph)}
               className={`px-3 sm:px-4 py-2 rounded-md flex items-center gap-2 text-sm sm:text-base transition-colors ${
-                !formData.header || !stripHtmlToText(formData.paragraph) || formData.images.length === 0
+                !formData.header?.trim() || !stripHtmlToText(formData.paragraph)
                   ? "bg-gray-400 cursor-not-allowed text-white"
                   : "bg-green-600 hover:bg-green-700 text-white"
               }`}
@@ -583,21 +579,21 @@ const DonationAdmin = () => {
 
           <div className="space-y-6">
             <div className="bg-white rounded-lg shadow-sm border p-4 sm:p-6">
-              <h2 className="text-base sm:text-lg font-semibold text-gray-800 mb-4">Section Images</h2>
+              <h2 className="text-base sm:text-lg font-semibold text-gray-800 mb-4">Cover Images (Optional)</h2>
               
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 sm:p-8 text-center hover:border-blue-400 transition-colors">
+              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 sm:p-8 text-center hover:border-amber-500 transition-colors">
                 <input
                   type="file"
                   multiple
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
                   onChange={handleImageUpload}
                   className="hidden"
                   id="image-upload"
                 />
                 <label htmlFor="image-upload" className="cursor-pointer">
                   <Upload className="mx-auto mb-4 text-gray-400" size={48} />
-                  <p className="text-gray-600 mb-2 text-sm sm:text-base">Click to upload images</p>
-                  <p className="text-xs sm:text-sm text-gray-500">PNG, JPG, GIF up to 10MB each</p>
+                  <p className="text-gray-600 mb-2 text-sm sm:text-base">Click to upload cover images</p>
+                  <p className="text-xs sm:text-sm text-gray-500">PNG, JPG, GIF, WEBP up to 5MB each</p>
                 </label>
               </div>
               
@@ -681,10 +677,10 @@ const DonationAdmin = () => {
         </div>
 
         {formData.images.length === 0 && (
-          <div className="mt-6 sm:mt-8 bg-yellow-50 border border-yellow-200 rounded-lg p-4 sm:p-6 text-center">
-            <h3 className="text-base sm:text-lg font-medium text-yellow-800">No Images Uploaded</h3>
-            <p className="text-yellow-700 mt-2 text-sm sm:text-base">
-              You need to upload at least one cover image for this blog post.
+          <div className="mt-6 sm:mt-8 bg-amber-50 border border-amber-200 rounded-lg p-4 sm:p-6 text-center">
+            <h3 className="text-base sm:text-lg font-medium text-amber-900">No Cover Image Selected</h3>
+            <p className="text-amber-800 mt-1 text-sm sm:text-base">
+              Cover images are optional — you can publish this post with text only or upload a cover image above.
             </p>
           </div>
         )}

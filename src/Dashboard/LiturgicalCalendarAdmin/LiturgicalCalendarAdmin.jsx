@@ -57,15 +57,21 @@ const LiturgicalCalendarAdmin = () => {
   };
 
   const handleSubmit = async () => {
+    if (!formData.name.trim() || !formData.date || !formData.description.trim()) {
+      alert('Please fill in the event name, date, and description.');
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       if (!token) throw new Error('Authentication required');
-      
-      const method = editingEvent ? 'PUT' : 'POST';
-      const endpoint = editingEvent 
+
+      const wasEditing = Boolean(editingEvent);
+      const method = wasEditing ? 'PUT' : 'POST';
+      const endpoint = wasEditing
         ? apiUrl(`/api/liturgical-calendar/${editingEvent._id}`)
         : apiUrl('/api/liturgical-calendar');
-      
+
       const response = await fetch(endpoint, {
         method,
         headers: {
@@ -74,25 +80,26 @@ const LiturgicalCalendarAdmin = () => {
         },
         body: JSON.stringify(formData)
       });
-      
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to save event');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to save liturgical event');
       }
-      
+
       const result = await response.json();
-      
-      if (editingEvent) {
-        setEvents(prev => prev.map(event => 
+
+      if (wasEditing) {
+        setEvents(prev => prev.map(event =>
           event._id === editingEvent._id ? result : event
         ));
       } else {
         setEvents(prev => [...prev, result]);
       }
-      
+
       handleCancel();
+      alert(wasEditing ? 'Liturgical event updated successfully!' : 'Liturgical event added successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to save liturgical event: ' + err.message);
     }
   };
 
@@ -110,24 +117,28 @@ const LiturgicalCalendarAdmin = () => {
   };
 
   const handleDelete = async (eventId) => {
-    if (!window.confirm('Are you sure you want to delete this event?')) return;
-    
+    if (!window.confirm('Are you sure you want to delete this liturgical event?')) return;
+
     try {
       const token = localStorage.getItem('token');
       if (!token) throw new Error('Authentication required');
-      
+
       const response = await fetch(apiUrl(`/api/liturgical-calendar/${eventId}`), {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
         }
       });
-      
-      if (!response.ok) throw new Error('Failed to delete event');
-      
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to delete liturgical event');
+      }
+
       setEvents(prev => prev.filter(event => event._id !== eventId));
+      alert('Liturgical event deleted successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to delete liturgical event: ' + err.message);
     }
   };
 

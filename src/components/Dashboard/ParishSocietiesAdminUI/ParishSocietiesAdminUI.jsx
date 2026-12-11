@@ -118,6 +118,7 @@ const ParishSocietiesAdminUI = () => {
         isActive: true
       });
       setShowAddForm(false);
+      alert('Parish society added successfully!');
     } catch (err) {
       console.error('Error adding society:', err);
       alert('Failed to add society: ' + err.message);
@@ -135,6 +136,7 @@ const ParishSocietiesAdminUI = () => {
         society._id === id ? updatedSociety : society
       ));
       setEditingId(null);
+      alert('Parish society updated successfully!');
     } catch (err) {
       console.error('Error updating society:', err);
       alert('Failed to update society: ' + err.message);
@@ -149,6 +151,7 @@ const ParishSocietiesAdminUI = () => {
           'DELETE'
         );
         setSocieties(societies.filter(society => society._id !== id));
+        alert('Parish society deleted successfully!');
       } catch (err) {
         console.error('Error deleting society:', err);
         alert('Failed to delete society: ' + err.message);

@@ -104,7 +104,8 @@ const FooterAdmin = () => {
       });
       
       if (!response.ok) {
-        throw new Error('Failed to save footer data');
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to save footer settings');
       }
       
       setSaved(true);

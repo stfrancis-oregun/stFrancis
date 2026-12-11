@@ -3,7 +3,7 @@ import { Church, Clock, Heart, Edit3, Plus, Trash2 } from 'lucide-react';
 import { SectionHeader, EditModal } from '../shared/SharedComponents';
 import { apiUrl } from '../../config/api';
 
-const MassSchedule = ({ editingItem, setEditingItem }) => {
+const MassSchedule = ({ editingItem, setEditingItem, onSaveMassSchedule }) => {
   const [editData, setEditData] = useState({
     sunday: [],
     weekday: [],
@@ -168,7 +168,11 @@ const MassSchedule = ({ editingItem, setEditingItem }) => {
         specialEvents: [...savedSchedule.specialEvents || []]
       });
 
+      if (typeof onSaveMassSchedule === 'function') {
+        onSaveMassSchedule({ massSchedule: savedSchedule });
+      }
       setEditingItem(null);
+      alert('Mass schedule updated successfully!');
       
     } catch (error) {
       console.error('Save error:', error);

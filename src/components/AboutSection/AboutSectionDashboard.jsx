@@ -48,6 +48,7 @@ const handleSaveAboutSection = async (updatedData) => {
     const savedData = await response.json();
     setAboutData(savedData);
     setEditingItem(null);
+    alert('About section updated successfully!');
   } catch (err) {
     console.error('Save error details:', {
       message: err.message,

@@ -46,54 +46,68 @@ const Events = () => {
   };
 
   const handleAddEvent = async () => {
-    if (newEvent.title && newEvent.date && newEvent.description) {
-      try {
-        const response = await fetch(apiUrl('/api/events'), {
-          method: 'POST',
-          headers: getAuthHeaders(true),
-          body: JSON.stringify(newEvent)
-        });
-        
-        if (!response.ok) throw new Error('Failed to add event');
-        
-        const addedEvent = await response.json();
-        setEvents(prev => [...prev, addedEvent]);
-        
-        setNewEvent({
-          title: '',
-          date: '',
-          time: '',
-          description: '',
-          location: '',
-          coordinator: ''
-        });
-        setShowAddForm(false);
-      } catch (err) {
-        setError(err.message);
+    if (!newEvent.title.trim() || !newEvent.date || !newEvent.description.trim()) {
+      alert('Please fill in the event title, date, and description.');
+      return;
+    }
+    try {
+      const response = await fetch(apiUrl('/api/events'), {
+        method: 'POST',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify(newEvent)
+      });
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to add event');
       }
+
+      const addedEvent = await response.json();
+      setEvents(prev => [...prev, addedEvent]);
+
+      setNewEvent({
+        title: '',
+        date: '',
+        time: '',
+        description: '',
+        location: '',
+        coordinator: ''
+      });
+      setShowAddForm(false);
+      alert('Event added successfully!');
+    } catch (err) {
+      alert('Failed to add event: ' + err.message);
     }
   };
 
   const handleSaveEdit = async () => {
-    if (editingEvent.title && editingEvent.date && editingEvent.description) {
-      try {
-        const response = await fetch(apiUrl(`/api/events/${editingEvent.id || editingEvent._id}`), {
-          method: 'PUT',
-          headers: getAuthHeaders(true),
-          body: JSON.stringify(editingEvent)
-        });
-        
-        if (!response.ok) throw new Error('Failed to update event');
-        
-        const updatedEvent = await response.json();
-        setEvents(prev => prev.map(event => 
-          event.id === updatedEvent.id ? updatedEvent : event
-        ));
-        
-        setEditingEvent(null);
-      } catch (err) {
-        setError(err.message);
+    if (!editingEvent?.title?.trim() || !editingEvent?.date || !editingEvent?.description?.trim()) {
+      alert('Please fill in the event title, date, and description.');
+      return;
+    }
+    try {
+      const eventId = editingEvent.id || editingEvent._id;
+      const response = await fetch(apiUrl(`/api/events/${eventId}`), {
+        method: 'PUT',
+        headers: getAuthHeaders(true),
+        body: JSON.stringify(editingEvent)
+      });
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to update event');
       }
+
+      const updatedEvent = await response.json();
+      const updatedId = updatedEvent.id || updatedEvent._id;
+      setEvents(prev => prev.map(event =>
+        (event.id || event._id) === updatedId ? updatedEvent : event
+      ));
+
+      setEditingEvent(null);
+      alert('Event updated successfully!');
+    } catch (err) {
+      alert('Failed to update event: ' + err.message);
     }
   };
 
@@ -104,12 +118,16 @@ const Events = () => {
           method: 'DELETE',
           headers: getAuthHeaders(false)
         });
-        
-        if (!response.ok) throw new Error('Failed to delete event');
-        
-        setEvents(prev => prev.filter(event => event.id !== eventId));
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          throw new Error(errBody.message || 'Failed to delete event');
+        }
+
+        setEvents(prev => prev.filter(event => (event.id || event._id) !== eventId));
+        alert('Event deleted successfully!');
       } catch (err) {
-        setError(err.message);
+        alert('Failed to delete event: ' + err.message);
       }
     }
   };

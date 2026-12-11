@@ -109,6 +109,7 @@ const ContactPrayerAdmin = () => {
         prev.map((req) => ((req._id || req.id) === id ? updated : req))
       );
       setSelectedRequest(null);
+      alert('Prayer request updated successfully!');
     } catch (err) {
       alert(err.message);
     } finally {
@@ -128,6 +129,7 @@ const ContactPrayerAdmin = () => {
         throw new Error(errBody.message || 'Failed to delete prayer request');
       }
       setRequests((prev) => prev.filter((req) => (req._id || req.id) !== id));
+      alert('Prayer request deleted successfully!');
     } catch (err) {
       alert(err.message);
     }

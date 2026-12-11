@@ -40,8 +40,8 @@ const DonationBlog = () => {
         setDonationData(sortedData);
         setFilteredData(sortedData);
       } catch (error) {
-        console.error('Error fetching donation data:', error);
-        setError('Failed to load donation data');
+        console.error('Error fetching blog posts:', error);
+        setError('Failed to load blog posts');
       } finally {
         setLoading(false);
       }
@@ -80,26 +80,13 @@ const DonationBlog = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-red-500 text-lg">{error}</p>
+          <p className="text-red-600 text-lg mb-4">{error}</p>
           <button 
             onClick={() => window.location.reload()} 
-            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md"
+            className="bg-amber-800 hover:bg-amber-900 text-white px-5 py-2.5 rounded-lg text-sm font-semibold"
           >
             Try Again
           </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!filteredData || filteredData.length === 0) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-600 text-lg">
-            {searchQuery ? 'No blog posts match your search.' : 'No blog posts available yet.'}
-          </p>
-          <p className="text-gray-500 mt-2">Check back later for updates.</p>
         </div>
       </div>
     );
@@ -133,9 +120,31 @@ const DonationBlog = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-16">
+        {!filteredData || filteredData.length === 0 ? (
+          <div className="text-center bg-white rounded-xl border border-gray-200 p-10 max-w-lg mx-auto">
+            <p className="text-gray-700 text-lg font-medium">
+              {searchQuery ? 'No blog posts match your search.' : 'No blog posts available yet.'}
+            </p>
+            <p className="text-gray-500 text-sm mt-2 mb-5">
+              {searchQuery ? 'Try another search term or clear your search.' : 'Check back later for updates.'}
+            </p>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilteredData(donationData);
+                }}
+                className="px-4 py-2 rounded-lg bg-amber-800 text-white text-sm font-semibold hover:bg-amber-900 transition-colors"
+              >
+                Clear Search
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredData.map((post) => {
-            const activeImage = post.images.find(img => img.isActive) || post.images[0];
+            const activeImage = (post.images || []).find(img => img.isActive) || (post.images || [])[0];
             
             return (
               <article 
@@ -193,6 +202,7 @@ const DonationBlog = () => {
             );
           })}
         </div>
+        )}
       </main>
 
       {isModalOpen && selectedPost && (

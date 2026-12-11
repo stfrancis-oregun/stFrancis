@@ -58,18 +58,20 @@ router.post('/', verifyToken, async (req, res) => {
       typeof header !== 'string' ||
       !header.trim() ||
       typeof paragraph !== 'string' ||
-      !paragraph.trim() ||
-      !Array.isArray(images) ||
-      images.length === 0
+      !paragraph.trim()
     ) {
-      return res.status(400).json({ message: 'Missing required fields' });
+      return res.status(400).json({ message: 'Post title and content are required' });
     }
 
-    const sanitizedImages = images.map((img) => ({
-      url: String(img?.url || ''),
-      alt: String(img?.alt || ''),
-      isActive: Boolean(img?.isActive),
-    }));
+    const sanitizedImages = Array.isArray(images)
+      ? images
+          .filter((img) => img && img.url)
+          .map((img) => ({
+            url: String(img.url),
+            alt: String(img.alt || ''),
+            isActive: Boolean(img.isActive),
+          }))
+      : [];
 
     const activeImages = sanitizedImages.filter((img) => img.isActive);
     if (activeImages.length > 1) {
@@ -102,18 +104,20 @@ router.put('/:id', verifyToken, async (req, res) => {
       typeof header !== 'string' ||
       !header.trim() ||
       typeof paragraph !== 'string' ||
-      !paragraph.trim() ||
-      !Array.isArray(images) ||
-      images.length === 0
+      !paragraph.trim()
     ) {
-      return res.status(400).json({ message: 'Missing required fields' });
+      return res.status(400).json({ message: 'Post title and content are required' });
     }
 
-    const sanitizedImages = images.map((img) => ({
-      url: String(img?.url || ''),
-      alt: String(img?.alt || ''),
-      isActive: Boolean(img?.isActive),
-    }));
+    const sanitizedImages = Array.isArray(images)
+      ? images
+          .filter((img) => img && img.url)
+          .map((img) => ({
+            url: String(img.url),
+            alt: String(img.alt || ''),
+            isActive: Boolean(img.isActive),
+          }))
+      : [];
 
     const activeImages = sanitizedImages.filter((img) => img.isActive);
     if (activeImages.length > 1) {

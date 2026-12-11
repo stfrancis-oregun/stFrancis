@@ -188,8 +188,9 @@ const fetchSlides = async () => {
         slide._id === updatedSlide._id ? updatedSlide : slide
       ));
       setEditingSlide(null);
+      alert('Hero slide saved successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to save hero slide: ' + err.message);
     }
   };
 
@@ -228,8 +229,9 @@ const fetchSlides = async () => {
       if (currentSlide >= slides.length - 1) {
         setCurrentSlide(0);
       }
+      alert('Hero slide deleted successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to delete hero slide: ' + err.message);
     }
   };
 
@@ -272,7 +274,7 @@ const fetchSlides = async () => {
       setSlides(prev => [...prev, addedSlide]);
       setEditingSlide(addedSlide);
     } catch (err) {
-      setError(err.message);
+      alert('Failed to add hero slide: ' + err.message);
     }
   };
 
@@ -315,7 +317,7 @@ const fetchSlides = async () => {
         throw new Error(errorData.message || 'Failed to update slide order');
       }
     } catch (err) {
-      setError(err.message);
+      alert('Failed to update slide order: ' + err.message);
     }
   };
 
@@ -469,10 +471,10 @@ const fetchSlides = async () => {
                           <p className="text-gray-600 text-sm mb-3 line-clamp-2">{slide.description}</p>
                           <div className="flex gap-2">
                             <span className="text-xs bg-amber-100 text-amber-800 px-2 py-1 rounded">
-                              {slide.cta.primary.text}
+                              {slide.cta?.primary?.text || 'Primary'}
                             </span>
                             <span className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                              {slide.cta.secondary.text}
+                              {slide.cta?.secondary?.text || 'Secondary'}
                             </span>
                           </div>
                         </div>

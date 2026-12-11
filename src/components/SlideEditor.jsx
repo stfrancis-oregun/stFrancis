@@ -30,9 +30,9 @@ const SlideEditor = ({ slide, onSave, onCancel }) => {
     setEditedSlide(prev => ({
       ...prev,
       cta: {
-        ...prev.cta,
+        ...(prev.cta || {}),
         [type]: {
-          ...prev.cta[type],
+          ...(prev.cta?.[type] || {}),
           [field]: value
         }
       }

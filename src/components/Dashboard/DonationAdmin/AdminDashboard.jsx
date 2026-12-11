@@ -34,7 +34,11 @@ const CategoriesAdmin = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const categoriesResponse = await fetch(apiUrl('/api/donations-sections/categories'));
+        const token = localStorage.getItem('token');
+        const categoriesResponse = await fetch(
+          apiUrl(token ? '/api/donations-sections/categories/all' : '/api/donations-sections/categories'),
+          token ? { headers: { Authorization: `Bearer ${token}` } } : undefined
+        );
         if (!categoriesResponse.ok) throw new Error('Failed to fetch donation categories');
         const categoriesData = await categoriesResponse.json();
         setCategories(categoriesData);

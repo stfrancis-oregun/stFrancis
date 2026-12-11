@@ -108,10 +108,10 @@ const GalleryManagement = () => {
 
   const handleAddImage = async () => {
     if (!newImage.file) {
-      setError('Please select an image file');
+      alert('Please select an image file');
       return;
     }
-    
+
     try {
       setUploading(true);
 
@@ -128,9 +128,12 @@ const GalleryManagement = () => {
           isActive: true
         })
       });
-      
-      if (!response.ok) throw new Error('Failed to add image');
-      
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to add image');
+      }
+
       const addedImage = await response.json();
       setImages(prev => [...prev, addedImage]);
 
@@ -142,8 +145,9 @@ const GalleryManagement = () => {
         previewUrl: null
       });
       setIsAddingImage(false);
+      alert('Gallery image added successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to add gallery image: ' + err.message);
     } finally {
       setUploading(false);
     }
@@ -151,7 +155,7 @@ const GalleryManagement = () => {
 
   const handleSaveEdit = async () => {
     if (!editingImage) return;
-    
+
     try {
       setUploading(true);
       let imageUrl = editingImage.url;
@@ -168,17 +172,21 @@ const GalleryManagement = () => {
           url: imageUrl
         })
       });
-      
-      if (!response.ok) throw new Error('Failed to update image');
-      
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to update image');
+      }
+
       const updatedImage = await response.json();
-      setImages(prev => prev.map(img => 
+      setImages(prev => prev.map(img =>
         (img.id || img._id) === (updatedImage.id || updatedImage._id) ? updatedImage : img
       ));
-      
+
       setEditingImage(null);
+      alert('Gallery image updated successfully!');
     } catch (err) {
-      setError(err.message);
+      alert('Failed to update gallery image: ' + err.message);
     } finally {
       setUploading(false);
     }
@@ -191,12 +199,16 @@ const GalleryManagement = () => {
           method: 'DELETE',
           headers: getAuthHeaders(false)
         });
-        
-        if (!response.ok) throw new Error('Failed to delete image');
-        
+
+        if (!response.ok) {
+          const errBody = await response.json().catch(() => ({}));
+          throw new Error(errBody.message || 'Failed to delete image');
+        }
+
         setImages(prev => prev.filter(img => (img.id || img._id) !== imageId));
+        alert('Gallery image deleted successfully!');
       } catch (err) {
-        setError(err.message);
+        alert('Failed to delete gallery image: ' + err.message);
       }
     }
   };
@@ -204,24 +216,27 @@ const GalleryManagement = () => {
   const toggleImageStatus = async (imageId) => {
     const image = images.find(img => (img.id || img._id) === imageId);
     if (!image) return;
-    
+
     const updatedStatus = !image.isActive;
-    
+
     try {
       const response = await fetch(apiUrl(`/api/gallery/${imageId}`), {
         method: 'PUT',
         headers: getAuthHeaders(true),
         body: JSON.stringify({ ...image, isActive: updatedStatus })
       });
-      
-      if (!response.ok) throw new Error('Failed to update image status');
-      
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || 'Failed to update image status');
+      }
+
       const updatedImage = await response.json();
-      setImages(prev => prev.map(img => 
+      setImages(prev => prev.map(img =>
         (img.id || img._id) === (updatedImage.id || updatedImage._id) ? updatedImage : img
       ));
     } catch (err) {
-      setError(err.message);
+      alert('Failed to update image status: ' + err.message);
     }
   };
 
@@ -234,11 +249,12 @@ const GalleryManagement = () => {
       return;
     }
 
+    const previousImages = images;
     const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
     const updatedImages = [...images];
-    [updatedImages[currentIndex], updatedImages[newIndex]] = 
-    [updatedImages[newIndex], updatedImages[currentIndex]];
-    
+    [updatedImages[currentIndex], updatedImages[newIndex]] =
+      [updatedImages[newIndex], updatedImages[currentIndex]];
+
     setImages(updatedImages);
 
     try {
@@ -249,7 +265,8 @@ const GalleryManagement = () => {
       });
       if (!response.ok) throw new Error('Failed to save gallery order');
     } catch (err) {
-      setError(err.message);
+      setImages(previousImages);
+      alert('Failed to reorder gallery: ' + err.message);
     }
   };
 

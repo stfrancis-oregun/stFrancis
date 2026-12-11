@@ -37,13 +37,24 @@ const HERO_FIELDS = [
 
 const router = express.Router();
 
-// Get all donation categories (public)
+// Get active donation categories (public)
 router.get('/categories', async (req, res) => {
   try {
     const categories = await DonationCategory.find({ status: 'Active' }).lean();
     res.json(categories);
   } catch (error) {
     console.error('Error fetching donation categories:', error);
+    res.status(500).json(safeErrorPayload('Error fetching donation categories', error));
+  }
+});
+
+// Get all donation categories including inactive (admin)
+router.get('/categories/all', authMiddleware, async (req, res) => {
+  try {
+    const categories = await DonationCategory.find().lean();
+    res.json(categories);
+  } catch (error) {
+    console.error('Error fetching all donation categories:', error);
     res.status(500).json(safeErrorPayload('Error fetching donation categories', error));
   }
 });
