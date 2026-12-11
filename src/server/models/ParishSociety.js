@@ -59,9 +59,8 @@ const parishSocietySchema = new mongoose.Schema({
 });
 
 // Update lastUpdated on save
-parishSocietySchema.pre('save', function(next) {
+parishSocietySchema.pre('save', function () {
   this.lastUpdated = Date.now();
-  next();
 });
 
 // Add text index for searching

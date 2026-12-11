@@ -35,9 +35,8 @@ const donationSectionSchema = new mongoose.Schema({
 });
 
 // Update timestamp before saving
-donationSectionSchema.pre('save', function(next) {
+donationSectionSchema.pre('save', function () {
   this.updatedAt = Date.now();
-  next();
 });
 
 export default withLocalFallback(

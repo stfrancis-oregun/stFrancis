@@ -4,6 +4,7 @@ import { google } from 'googleapis';
 import dotenv from 'dotenv';
 import PrayerRequest from '../models/PrayerRequest.js';
 import { verifyToken } from '../middleware/auth.js';
+import { escapeHtml, isValidObjectId, safeErrorPayload } from '../lib/security.js';
 
 dotenv.config();
 
@@ -48,11 +49,11 @@ const createTransporter = async () => {
 // Admin: Get all prayer requests
 router.get('/', verifyToken, async (req, res) => {
   try {
-    const requests = await PrayerRequest.find().sort({ createdAt: -1 });
+    const requests = await PrayerRequest.find().sort({ createdAt: -1 }).limit(500);
     res.json(requests);
   } catch (error) {
     console.error('Error fetching prayer requests:', error);
-    res.status(500).json({ message: 'Failed to load prayer requests', error: error.message });
+    res.status(500).json(safeErrorPayload('Failed to load prayer requests', error));
   }
 });
 
@@ -61,16 +62,26 @@ router.post('/', async (req, res) => {
   try {
     const { name, email, prayerRequest } = req.body;
 
-    if (!prayerRequest || !String(prayerRequest).trim()) {
+    if (typeof prayerRequest !== 'string' || !prayerRequest.trim()) {
       return res.status(400).json({
         message: 'Prayer request content is required',
       });
     }
 
+    const trimmedPrayer = prayerRequest.trim();
+    if (trimmedPrayer.length > 4000) {
+      return res.status(400).json({
+        message: 'Prayer request must be 4000 characters or fewer',
+      });
+    }
+
+    const trimmedName = typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : 'Anonymous';
+    const trimmedEmail = typeof email === 'string' ? email.trim().slice(0, 160) : '';
+
     const saved = await PrayerRequest.create({
-      name: name && String(name).trim() ? String(name).trim() : 'Anonymous',
-      email: email ? String(email).trim() : '',
-      prayerRequest: String(prayerRequest).trim(),
+      name: trimmedName,
+      email: trimmedEmail,
+      prayerRequest: trimmedPrayer,
       status: 'pending',
     });
 
@@ -86,29 +97,31 @@ router.post('/', async (req, res) => {
       subject: 'New Prayer Request Received',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #4a6cf7; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px;">
+          <h2 style="color: #92400e; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px;">
             New Prayer Request
           </h2>
           <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin-top: 20px;">
             <h3 style="color: #1f2937; margin-top: 0;">From:</h3>
-            <p style="font-size: 16px; color: #4b5563;">${requesterInfo}</p>
+            <p style="font-size: 16px; color: #4b5563;">${escapeHtml(requesterInfo)}</p>
             <h3 style="color: #1f2937; margin-top: 20px;">Prayer Request:</h3>
-            <p style="font-size: 16px; color: #4b5563; white-space: pre-wrap;">${saved.prayerRequest}</p>
+            <p style="font-size: 16px; color: #4b5563; white-space: pre-wrap;">${escapeHtml(saved.prayerRequest)}</p>
           </div>
           <p style="color: #6b7280; font-size: 14px; margin-top: 30px; text-align: center;">
-            This request was submitted through the church website at ${new Date().toLocaleString()}
+            This request was submitted through the church website at ${escapeHtml(new Date().toLocaleString())}
           </p>
         </div>
       `,
     };
 
-    try {
-      const transporter = await createTransporter();
-      if (transporter) {
-        await transporter.sendMail(mailOptions);
+    if (process.env.ADMIN_EMAIL && process.env.EMAIL_USER) {
+      try {
+        const transporter = await createTransporter();
+        if (transporter) {
+          await transporter.sendMail(mailOptions);
+        }
+      } catch (mailError) {
+        console.warn('Email delivery skipped/failed (request saved in DB):', mailError.message);
       }
-    } catch (mailError) {
-      console.warn('Email delivery skipped/failed (request saved in DB):', mailError.message);
     }
 
     res.status(201).json({
@@ -117,22 +130,23 @@ router.post('/', async (req, res) => {
     });
   } catch (error) {
     console.error('Prayer request error:', error);
-    res.status(500).json({
-      message: 'Failed to submit prayer request',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
-    });
+    res.status(500).json(safeErrorPayload('Failed to submit prayer request', error));
   }
 });
 
 // Admin: Update prayer request status or pastoral note
 router.patch('/:id', verifyToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid prayer request ID' });
+    }
+
     const updates = {};
     if (req.body.status && ['pending', 'in-progress', 'completed'].includes(req.body.status)) {
       updates.status = req.body.status;
     }
     if (typeof req.body.response === 'string') {
-      updates.response = req.body.response;
+      updates.response = req.body.response.slice(0, 4000);
     }
 
     const updated = await PrayerRequest.findByIdAndUpdate(req.params.id, updates, {
@@ -147,13 +161,17 @@ router.patch('/:id', verifyToken, async (req, res) => {
     res.json(updated);
   } catch (error) {
     console.error('Error updating prayer request:', error);
-    res.status(500).json({ message: 'Failed to update prayer request', error: error.message });
+    res.status(500).json(safeErrorPayload('Failed to update prayer request', error));
   }
 });
 
 // Admin: Delete prayer request
 router.delete('/:id', verifyToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid prayer request ID' });
+    }
+
     const deleted = await PrayerRequest.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ message: 'Prayer request not found' });
@@ -161,7 +179,7 @@ router.delete('/:id', verifyToken, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error('Error deleting prayer request:', error);
-    res.status(500).json({ message: 'Failed to delete prayer request', error: error.message });
+    res.status(500).json(safeErrorPayload('Failed to delete prayer request', error));
   }
 });
 

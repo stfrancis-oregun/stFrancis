@@ -1,8 +1,18 @@
 import express from 'express';
 import authenticate from '../middleware/authenticate.js';
 import FooterSetting from '../models/FooterSetting.js';
+import { pickAllowedFields, safeErrorPayload } from '../lib/security.js';
 
 const router = express.Router();
+
+const FOOTER_FIELDS = [
+  'churchInfo',
+  'contactInfo',
+  'officeHours',
+  'massTimes',
+  'quickLinks',
+  'socialMedia',
+];
 
 // GET footer settings (public)
 router.get('/', async (req, res) => {
@@ -10,7 +20,7 @@ router.get('/', async (req, res) => {
     const settings = await FooterSetting.getFooterSettings();
     res.json(settings);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
@@ -22,19 +32,14 @@ router.put('/', authenticate, async (req, res) => {
       settings = new FooterSetting();
     }
 
-    // Update settings with request body
-    settings.churchInfo = req.body.churchInfo || settings.churchInfo;
-    settings.contactInfo = req.body.contactInfo || settings.contactInfo;
-    settings.officeHours = req.body.officeHours || settings.officeHours;
-    settings.massTimes = req.body.massTimes || settings.massTimes;
-    settings.quickLinks = req.body.quickLinks || settings.quickLinks;
-    settings.socialMedia = req.body.socialMedia || settings.socialMedia;
+    const updates = pickAllowedFields(req.body, FOOTER_FIELDS);
+    Object.assign(settings, updates);
 
     await settings.save();
 
     res.json(settings);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 

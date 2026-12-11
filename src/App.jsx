@@ -1,18 +1,26 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import Header from './navigation/header';
 import Home from './pages/home';
-import About from './components/about';
-import Events from './components/events';
-import Blog from './components/post';
-import Contact from './components/contactPrayer';
-import ChurchAdminDashboard from './Dashboard/ChurchAdminDashboard';
-import LoginForm from './components/LoginForm';
-import DonationPage from './components/DonationPage/DonationPage';
-import PhotoGallery from './components/PhotoGallery';
-import ParishSocietiesPage from './components/ParishSocietiesApp/ParishSocietiesApp';
+import ErrorBoundary from './components/shared/ErrorBoundary';
 import { apiUrl } from './config/api';
+
+const About = lazy(() => import('./components/about'));
+const Events = lazy(() => import('./components/events'));
+const Blog = lazy(() => import('./components/post'));
+const Contact = lazy(() => import('./components/contactPrayer'));
+const ChurchAdminDashboard = lazy(() => import('./Dashboard/ChurchAdminDashboard'));
+const LoginForm = lazy(() => import('./components/LoginForm'));
+const DonationPage = lazy(() => import('./components/DonationPage/DonationPage'));
+const PhotoGallery = lazy(() => import('./components/PhotoGallery'));
+const ParishSocietiesPage = lazy(() => import('./components/ParishSocietiesApp/ParishSocietiesApp'));
+
+const RouteFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center bg-amber-50/30">
+    <div className="animate-spin rounded-full h-10 w-10 border-2 border-amber-200 border-t-amber-800" />
+  </div>
+);
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -120,9 +128,9 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+      <div className="min-h-screen flex items-center justify-center bg-amber-50/30">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-amber-200 border-t-amber-800 mx-auto mb-4"></div>
         </div>
       </div>
     );
@@ -132,44 +140,48 @@ function App() {
     <Router>
       <div className="App">
         <Header isAuthenticated={isAuthenticated} onLogout={handleLogout} />
-        <Routes>
-          <Route path="/" element={<Home data={data} />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/donation" element={<DonationPage />} />
-          <Route path="/gallery" element={<PhotoGallery />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/parish-groups/societies" element={<ParishSocietiesPage />} />
+        <ErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Home data={data} />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/events" element={<Events />} />
+              <Route path="/donation" element={<DonationPage />} />
+              <Route path="/gallery" element={<PhotoGallery />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/parish-groups/societies" element={<ParishSocietiesPage />} />
 
-          <Route
-            path="/login"
-            element={
-              isAuthenticated ? (
-                <Navigate to="/admin" replace />
-              ) : (
-                <LoginForm onLogin={handleLogin} />
-              )
-            }
-          />
+              <Route
+                path="/login"
+                element={
+                  isAuthenticated ? (
+                    <Navigate to="/admin" replace />
+                  ) : (
+                    <LoginForm onLogin={handleLogin} />
+                  )
+                }
+              />
 
-          <Route
-            path="/admin"
-            element={
-              isAuthenticated ? (
-                <ChurchAdminDashboard 
-                  data={data} 
-                  onSaveMassSchedule={handleSaveMassSchedule} 
-                  handleLogout={handleLogout}
-                />
-              ) : (
-                <Navigate to="/login" replace />
-              )
-            }
-          />
+              <Route
+                path="/admin"
+                element={
+                  isAuthenticated ? (
+                    <ChurchAdminDashboard 
+                      data={data} 
+                      onSaveMassSchedule={handleSaveMassSchedule} 
+                      handleLogout={handleLogout}
+                    />
+                  ) : (
+                    <Navigate to="/login" replace />
+                  )
+                }
+              />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </Router>
   );

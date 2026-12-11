@@ -1,6 +1,9 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
+import helmet from 'helmet';
+import compression from 'compression';
+import { rateLimit } from 'express-rate-limit';
 import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import path from 'path';
@@ -23,6 +26,9 @@ import parishSocietyRoutes from './routes/parishSocietyRoutes.js';
 import MassSchedule from './models/MassSchedule.js';
 import { setDbMode, getDbState } from './lib/dbState.js';
 import { ensureSeedData } from './data/seedData.js';
+import { verifyToken } from './middleware/auth.js';
+import { sanitizeRequestMiddleware } from './lib/security.js';
+import { publicReadCache, invalidatePublicCache, getCacheStats } from './lib/cache.js';
 
 dotenv.config();
 
@@ -31,6 +37,17 @@ const PORT = process.env.PORT || 5001;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: false,
+  })
+);
+app.use(compression({ threshold: 1024 }));
 
 const extraOrigins = (process.env.FRONTEND_URL || '')
   .split(',')
@@ -52,8 +69,8 @@ const corsOptions = {
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH', 'HEAD'],
   allowedHeaders: [
-    'Content-Type', 
-    'Authorization', 
+    'Content-Type',
+    'Authorization',
     'Accept',
     'Origin',
     'X-Requested-With',
@@ -61,120 +78,98 @@ const corsOptions = {
     'Pragma',
     'Expires',
     'If-None-Match',
-    'If-Modified-Since'
+    'If-Modified-Since',
   ],
-  exposedHeaders: [
-    'Content-Length', 
-    'Content-Type',
-    'Cache-Control',
-    'ETag',
-    'Last-Modified'
-  ],
+  exposedHeaders: ['Content-Length', 'Content-Type', 'Cache-Control', 'ETag', 'Last-Modified'],
   optionsSuccessStatus: 200,
   maxAge: 86400,
 };
 
 app.use(cors(corsOptions));
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
+app.use(sanitizeRequestMiddleware);
 
-const uploadsPath = path.resolve(process.cwd(), 'uploads');
-const altUploadsPath = path.resolve(process.cwd(), 'src/data/uploads');
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === '/health',
+  message: { message: 'Too many requests. Please slow down and try again shortly.' },
+});
 
-if (!fs.existsSync(uploadsPath)) {
-  fs.mkdirSync(uploadsPath, { recursive: true });
-  console.log('Created uploads directory:', uploadsPath);
-}
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many authentication attempts. Please try again in 15 minutes.' },
+});
 
-if (!fs.existsSync(altUploadsPath)) {
-  fs.mkdirSync(altUploadsPath, { recursive: true });
-  console.log('Created alternative uploads directory:', altUploadsPath);
-}
+const prayerPostLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method !== 'POST',
+  message: { message: 'Too many prayer requests submitted recently. Please wait a few minutes.' },
+});
 
-console.log('Main uploads directory:', uploadsPath);
-console.log('Alternative uploads directory:', altUploadsPath);
+app.use('/api', apiLimiter);
 
-const heroUploadsPath = path.join(uploadsPath, 'hero');
-const altHeroUploadsPath = path.join(altUploadsPath, 'hero');
-
-if (!fs.existsSync(heroUploadsPath)) {
-  fs.mkdirSync(heroUploadsPath, { recursive: true });
-}
-if (!fs.existsSync(altHeroUploadsPath)) {
-  fs.mkdirSync(altHeroUploadsPath, { recursive: true });
-}
-
-const staticMiddleware = (req, res, next) => {
-  const filePath = req.path.replace(/^\/uploads\//, '').replace(/^\/+/, '');
-
-  const possiblePaths = [
-    path.join(uploadsPath, filePath),
-    path.join(altUploadsPath, filePath),
-    path.join(__dirname, 'uploads', filePath),
-    path.join(__dirname, '..', 'uploads', filePath),
-    path.resolve(__dirname, '../../uploads', filePath),
-    path.join(process.cwd(), 'uploads', filePath)
-  ];
-
-  for (const fullPath of possiblePaths) {
-    if (fs.existsSync(fullPath) && fs.statSync(fullPath).isFile()) {
-      return res.sendFile(fullPath);
-    }
+const invalidateOnMutation = (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) {
+        invalidatePublicCache();
+      }
+    });
   }
-
   next();
 };
 
-app.use('/uploads', staticMiddleware);
+const uploadsPath = path.resolve(process.cwd(), 'uploads');
+const altUploadsPath = path.resolve(process.cwd(), 'src/data/uploads');
+const heroUploadsPath = path.join(uploadsPath, 'hero');
+const altHeroUploadsPath = path.join(altUploadsPath, 'hero');
 
-app.use('/uploads', express.static(uploadsPath, {
-  maxAge: '1d',
-  etag: true,
-  lastModified: true,
-  setHeaders: (res, path) => {
-    if (path.endsWith('.jpg') || path.endsWith('.jpeg') || path.endsWith('.png') || path.endsWith('.webp')) {
-      res.set('Cache-Control', 'public, max-age=86400');
-      res.set('Access-Control-Allow-Origin', '*');
-    }
+for (const dir of [uploadsPath, altUploadsPath, heroUploadsPath, altHeroUploadsPath]) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
-}));
-
-if (fs.existsSync(altUploadsPath)) {
-  app.use('/uploads', express.static(altUploadsPath, {
-    maxAge: '1d',
-    etag: true,
-    lastModified: true
-  }));
 }
 
-app.use((req, res, next) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
-
-  if (req.path.startsWith('/uploads/')) {
-    console.log(`Upload request for: ${req.path}`);
-    console.log(`Full URL: ${req.protocol}://${req.get('host')}${req.originalUrl}`);
+app.use('/uploads', (req, res, next) => {
+  try {
+    const decoded = decodeURIComponent(req.path);
+    if (decoded.includes('..') || decoded.includes('\0')) {
+      return res.status(400).json({ message: 'Invalid file path' });
+    }
+  } catch {
+    return res.status(400).json({ message: 'Invalid file path' });
   }
-
+  res.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.set('Access-Control-Allow-Origin', '*');
   next();
 });
 
-app.use((req, res, next) => {
-  if (req.path.startsWith('/uploads/')) {
-    res.set('Cache-Control', 'public, max-age=86400');
-    res.set('ETag', `"${Date.now()}"`);
-    res.set('Access-Control-Allow-Origin', '*');
-    res.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
-  }
+const staticUploadOptions = {
+  maxAge: '7d',
+  etag: true,
+  lastModified: true,
+  dotfiles: 'deny',
+  setHeaders: (res) => {
+    res.set('Cache-Control', 'public, max-age=604800');
+  },
+};
 
-  if (req.path.startsWith('/api/') && req.method === 'GET') {
-    res.set('Cache-Control', 'no-cache');
-  }
-
-  next();
-});
+app.use('/uploads', express.static(uploadsPath, staticUploadOptions));
+if (fs.existsSync(altUploadsPath)) {
+  app.use('/uploads', express.static(altUploadsPath, staticUploadOptions));
+}
 
 const connectDB = async () => {
   if (process.env.DB_MODE === 'local' || !process.env.MONGO_URI) {
@@ -199,74 +194,53 @@ const connectDB = async () => {
   }
 };
 
+const publicCache = publicReadCache(60_000);
+
 try {
+  app.use('/api/auth/login', authLimiter);
+  app.use('/api/auth/change-credentials', authLimiter);
   app.use('/api/auth', authRoutes);
-  console.log('authRoutes loaded');
 
-  app.use('/api/mass-schedule', massScheduleRoutes);
-  console.log('massScheduleRoutes loaded');
+  app.use('/api/prayer-requests', prayerPostLimiter, prayerRequestRoutes);
 
-  app.use('/api/about-section', aboutSectionRoutes);
-  console.log('aboutSectionRoutes loaded');
-
-  app.use('/api/events', eventsRoutes);
-  console.log('eventsRoutes loaded');
-
-  app.use('/api/gallery', galleryRouter);
-  console.log('galleryRouter loaded');
-
-  app.use('/api/prayer-requests', prayerRequestRoutes);
-  console.log('prayerRequestRoutes loaded');
-
-  app.use('/api/donation-sections', donationSectionRoutes);
-  console.log('donationSectionRoutes loaded');
-
-  app.use('/api/liturgical-calendar', liturgicalCalendarRoutes);
-  console.log('liturgicalCalendarRoutes loaded');
-
-  app.use('/api/hero-slides', heroSlideRoutes);
-  console.log('heroSlideRoutes loaded');
-
-  app.use('/api/contact', contactRoutes);
-  console.log('contactRoutes loaded');
-
-  app.use('/api/footer', footerRoutes);
-  console.log('footerRoutes loaded');
-
-  app.use('/api/donations-sections', donationROutes);
-  console.log('donationROutes loaded');
-
-  app.use('/api/parish-societies', parishSocietyRoutes);
-  console.log('parishSocietyRoutes loaded');
+  app.use('/api/mass-schedule', invalidateOnMutation, publicCache, massScheduleRoutes);
+  app.use('/api/about-section', invalidateOnMutation, publicCache, aboutSectionRoutes);
+  app.use('/api/events', invalidateOnMutation, publicCache, eventsRoutes);
+  app.use('/api/gallery', invalidateOnMutation, publicCache, galleryRouter);
+  app.use('/api/donation-sections', invalidateOnMutation, publicCache, donationSectionRoutes);
+  app.use('/api/liturgical-calendar', invalidateOnMutation, publicCache, liturgicalCalendarRoutes);
+  app.use('/api/hero-slides', invalidateOnMutation, publicCache, heroSlideRoutes);
+  app.use('/api/contact', invalidateOnMutation, publicCache, contactRoutes);
+  app.use('/api/footer', invalidateOnMutation, publicCache, footerRoutes);
+  app.use('/api/donations-sections', invalidateOnMutation, publicCache, donationROutes);
+  app.use('/api/parish-societies', invalidateOnMutation, publicCache, parishSocietyRoutes);
 } catch (err) {
   console.error('Error loading route:', err);
 }
 
-app.get('/api/debug/uploads', (req, res) => {
+app.get('/api/debug/uploads', verifyToken, (req, res) => {
   try {
     const paths = [uploadsPath, altUploadsPath];
     const result = {};
-    
+
     paths.forEach((dirPath, index) => {
       if (fs.existsSync(dirPath)) {
         const files = fs.readdirSync(dirPath);
         result[`path_${index}`] = {
-          path: dirPath,
           exists: true,
           files: files.length,
-          fileList: files.slice(0, 10)
+          fileList: files.slice(0, 10),
         };
       } else {
         result[`path_${index}`] = {
-          path: dirPath,
-          exists: false
+          exists: false,
         };
       }
     });
-    
+
     res.json(result);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+  } catch {
+    res.status(500).json({ message: 'Failed to inspect uploads' });
   }
 });
 
@@ -287,64 +261,80 @@ const scheduleCleanup = async () => {
 
 app.get('/api/health', (req, res) => {
   const dbState = getDbState();
-  res.status(200).json({ 
+  res.set('Cache-Control', 'no-store');
+  res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
     dbMode: dbState.mode,
     dbNote: dbState.reason,
     mongodb: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     uptime: process.uptime(),
-    uploadsPath: uploadsPath,
-    altUploadsPath: altUploadsPath
+    cache: getCacheStats(),
   });
 });
 
 app.get('/test', (req, res) => {
-  res.json({ 
+  res.json({
     message: 'Server is working!',
     timestamp: new Date().toISOString(),
-    uploadsPath: uploadsPath,
-    uploadsExists: fs.existsSync(uploadsPath)
   });
 });
 
 app.options('*', cors(corsOptions));
 
-app.use((req, res, next) => {
-  console.log(`404 - Route not found: ${req.method} ${req.path}`);
+app.use((req, res) => {
   res.status(404).json({
     message: 'Route not found',
     path: req.path,
-    method: req.method
+    method: req.method,
   });
 });
 
-app.use((err, req, res, next) => {
-  console.error('Error stack:', err.stack);
-  console.error('Error message:', err.message);
-  console.error('Request path:', req.path);
-  console.error('Request method:', req.method);
-  
+app.use((err, req, res, _next) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ message: 'Uploaded file is too large (max 5MB)' });
+  }
+  if (err?.name === 'MulterError' || (err?.message && err.message.includes('image files are allowed'))) {
+    return res.status(400).json({ message: err.message || 'Invalid file upload' });
+  }
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Malformed JSON request body' });
+  }
+
+  console.error('Unhandled request error:', err.message);
+
   res.status(err.status || 500).json({
     message: 'Internal server error',
-    error: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong',
+    ...(process.env.NODE_ENV === 'development' ? { error: err.message } : {}),
     path: req.path,
     method: req.method,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 
-process.on('SIGTERM', async () => {
-  console.log('SIGTERM received, shutting down gracefully');
-  await mongoose.connection.close();
-  process.exit(0);
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise Rejection:', reason);
 });
 
-process.on('SIGINT', async () => {
-  console.log('SIGINT received, shutting down gracefully');
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+});
+
+let httpServer = null;
+
+const shutdown = async (signal) => {
+  console.log(`${signal} received, shutting down gracefully`);
+  if (httpServer) {
+    httpServer.close(() => {
+      console.log('HTTP server closed');
+    });
+  }
   await mongoose.connection.close();
   process.exit(0);
-});
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 const startServer = async () => {
   try {
@@ -355,23 +345,18 @@ const startServer = async () => {
 
     await scheduleCleanup();
 
-    setInterval(scheduleCleanup, 24 * 60 * 60 * 1000);
+    const cleanupInterval = setInterval(scheduleCleanup, 24 * 60 * 60 * 1000);
+    cleanupInterval.unref();
 
-    app.listen(PORT, '0.0.0.0', () => {
+    httpServer = app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`MongoDB URI: ${process.env.MONGO_URI ? 'Set' : 'Not set'}`);
-      console.log(`Uploads directory: ${uploadsPath}`);
-      console.log(`Alternative uploads directory: ${altUploadsPath}`);
-
-      if (fs.existsSync(uploadsPath)) {
-        const files = fs.readdirSync(uploadsPath);
-        console.log(`Found ${files.length} files in uploads directory`);
-        if (files.length > 0) {
-          console.log('Sample files:', files.slice(0, 3));
-        }
-      }
     });
+
+    httpServer.keepAliveTimeout = 65000;
+    httpServer.headersTimeout = 66000;
+    httpServer.requestTimeout = 30000;
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);

@@ -1,6 +1,7 @@
 import express from 'express';
 import AboutSection from '../models/AboutSection.js';
 import { verifyToken } from '../middleware/auth.js';
+import { safeErrorPayload } from '../lib/security.js';
 
 const router = express.Router();
 
@@ -10,7 +11,7 @@ router.get('/', async (req, res) => {
     res.json(data);
   } catch (error) {
     console.error('Error reading about section:', error);
-    res.status(500).json({ message: 'Error reading data', error: error.message });
+    res.status(500).json(safeErrorPayload('Error reading data', error));
   }
 });
 
@@ -32,10 +33,7 @@ router.put('/', verifyToken, async (req, res) => {
     res.json(updated);
   } catch (error) {
     console.error('Error updating about section:', error);
-    res.status(500).json({
-      message: 'Error writing data',
-      error: error.message,
-    });
+    res.status(500).json(safeErrorPayload('Error writing data', error));
   }
 });
 

@@ -10,9 +10,9 @@ const ContactPrayer = () => {
   });
 
   const [contactInfo, setContactInfo] = useState({
-    address: '123 Church Street, Anytown, ST 12345',
-    phone: '(555) 123-4567',
-    email: 'info@stmarysparish.org'
+    address: 'St. Francis Catholic Church, Oregun, Ikeja, Lagos',
+    phone: '',
+    email: 'info@stfrancisoregun.org'
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
@@ -62,8 +62,11 @@ const ContactPrayer = () => {
       const fetchContactInfo = async () => {
         try {
           const response = await fetch(apiUrl('/api/contact'));
+          if (!response.ok) return;
           const data = await response.json();
-          setContactInfo(data);
+          if (data && typeof data === 'object') {
+            setContactInfo(data);
+          }
         } catch (error) {
           console.error('Failed to fetch contact info:', error);
         }

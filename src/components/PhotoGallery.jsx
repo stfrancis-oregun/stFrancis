@@ -63,6 +63,12 @@ const PhotoGallery = () => {
   };
 
   useEffect(() => {
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e) => {
       if (isFullscreen) {
         if (e.key === 'Escape') closeFullscreen();

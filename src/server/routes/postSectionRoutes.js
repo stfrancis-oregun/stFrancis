@@ -1,35 +1,15 @@
 import express from 'express';
-import fs from 'fs';
 import path from 'path';
-import multer from 'multer';
 import DonationSection from '../models/PostSection.js';
 import { verifyToken } from '../middleware/auth.js';
+import { createSafeImageUpload, isValidObjectId, safeErrorPayload } from '../lib/security.js';
 
 const router = express.Router();
 
 const uploadsDir = path.resolve(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
-    cb(null, `blog-${uniqueSuffix}${ext}`);
-  },
-});
-
-const upload = multer({
-  storage,
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|gif|webp/;
-    const ext = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mime = allowedTypes.test(file.mimetype);
-    cb(null, ext && mime);
-  },
-  limits: { fileSize: 5 * 1024 * 1024 },
+const upload = createSafeImageUpload({
+  destDir: uploadsDir,
+  filenamePrefix: 'blog-',
 });
 
 // Upload blog post image (stores file on disk, keeps MongoDB lightweight)
@@ -43,70 +23,99 @@ router.post('/upload', verifyToken, upload.single('image'), (req, res) => {
   });
 });
 
-// Get all donation posts
+// Get all blog posts
 router.get('/', async (req, res) => {
   try {
-    const donationSections = await DonationSection.find().sort({ createdAt: -1 });
+    const donationSections = await DonationSection.find().sort({ createdAt: -1 }).lean();
     res.json(donationSections);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
-// Get single donation post
+// Get single blog post
 router.get('/:id', async (req, res) => {
   try {
-    const donationSection = await DonationSection.findById(req.params.id);
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid post ID' });
+    }
+    const donationSection = await DonationSection.findById(req.params.id).lean();
     if (!donationSection) {
-      return res.status(404).json({ message: 'Donation section not found' });
+      return res.status(404).json({ message: 'Blog post not found' });
     }
     res.json(donationSection);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
-// Create new donation post (protected)
+// Create new blog post (protected)
 router.post('/', verifyToken, async (req, res) => {
   try {
     const { header, paragraph, images } = req.body;
-    
-    // Validate input
-    if (!header || !paragraph || !images || images.length === 0) {
+
+    if (
+      typeof header !== 'string' ||
+      !header.trim() ||
+      typeof paragraph !== 'string' ||
+      !paragraph.trim() ||
+      !Array.isArray(images) ||
+      images.length === 0
+    ) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    // Ensure only one active image
-    const activeImages = images.filter(img => img.isActive);
+    const sanitizedImages = images.map((img) => ({
+      url: String(img?.url || ''),
+      alt: String(img?.alt || ''),
+      isActive: Boolean(img?.isActive),
+    }));
+
+    const activeImages = sanitizedImages.filter((img) => img.isActive);
     if (activeImages.length > 1) {
       return res.status(400).json({ message: 'Only one image can be active' });
     }
 
     const newDonationSection = new DonationSection({
-      header,
+      header: header.trim(),
       paragraph,
-      images
+      images: sanitizedImages,
     });
 
     const savedSection = await newDonationSection.save();
     res.status(201).json(savedSection);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
-// Update donation post (protected)
+// Update blog post (protected)
 router.put('/:id', verifyToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid post ID' });
+    }
+
     const { header, paragraph, images } = req.body;
-    
-    // Validate input
-    if (!header || !paragraph || !images || images.length === 0) {
+
+    if (
+      typeof header !== 'string' ||
+      !header.trim() ||
+      typeof paragraph !== 'string' ||
+      !paragraph.trim() ||
+      !Array.isArray(images) ||
+      images.length === 0
+    ) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    // Ensure only one active image
-    const activeImages = images.filter(img => img.isActive);
+    const sanitizedImages = images.map((img) => ({
+      url: String(img?.url || ''),
+      alt: String(img?.alt || ''),
+      isActive: Boolean(img?.isActive),
+    }));
+
+    const activeImages = sanitizedImages.filter((img) => img.isActive);
     if (activeImages.length > 1) {
       return res.status(400).json({ message: 'Only one image can be active' });
     }
@@ -114,36 +123,40 @@ router.put('/:id', verifyToken, async (req, res) => {
     const updatedSection = await DonationSection.findByIdAndUpdate(
       req.params.id,
       {
-        header,
+        header: header.trim(),
         paragraph,
-        images,
-        updatedAt: Date.now()
+        images: sanitizedImages,
+        updatedAt: Date.now(),
       },
       { new: true, runValidators: true }
     );
 
     if (!updatedSection) {
-      return res.status(404).json({ message: 'Donation section not found' });
+      return res.status(404).json({ message: 'Blog post not found' });
     }
 
     res.json(updatedSection);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
-// Delete donation post (protected)
+// Delete blog post (protected)
 router.delete('/:id', verifyToken, async (req, res) => {
   try {
-    const deletedSection = await DonationSection.findByIdAndDelete(req.params.id);
-    
-    if (!deletedSection) {
-      return res.status(404).json({ message: 'Donation section not found' });
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid post ID' });
     }
 
-    res.json({ message: 'Donation section deleted successfully' });
+    const deletedSection = await DonationSection.findByIdAndDelete(req.params.id);
+
+    if (!deletedSection) {
+      return res.status(404).json({ message: 'Blog post not found' });
+    }
+
+    res.json({ message: 'Blog post deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 

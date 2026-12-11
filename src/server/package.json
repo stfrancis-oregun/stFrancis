@@ -10,17 +10,20 @@
     "seed": "node seed.js"
   },
   "dependencies": {
-    "express": "^4.20.0",
-    "mongoose": "^8.16.1",
+    "bcryptjs": "^3.0.2",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.0.1",
-    "cookie-parser": "^1.4.7",
-    "jsonwebtoken": "^9.0.2",
-    "bcryptjs": "^3.0.2",
-    "multer": "^2.0.1",
-    "nodemailer": "^7.0.4",
+    "express": "^4.20.0",
+    "express-rate-limit": "^8.7.6",
     "express-validator": "^7.2.1",
-    "googleapis": "^150.0.1"
+    "googleapis": "^150.0.1",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.4",
+    "multer": "^2.0.1",
+    "nodemailer": "^10.6.6"
   },
   "devDependencies": {
     "nodemon": "^3.0.0"

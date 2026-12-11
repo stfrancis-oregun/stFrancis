@@ -1,6 +1,7 @@
 import express from 'express';
 import Contact from '../models/Contact.js';
 import { verifyToken } from '../middleware/auth.js';
+import { safeErrorPayload } from '../lib/security.js';
 
 const router = express.Router();
 
@@ -11,10 +12,10 @@ router.get('/', async (req, res) => {
     res.json({
       address: contact.address,
       phone: contact.phone,
-      email: contact.email
+      email: contact.email,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
@@ -22,35 +23,39 @@ router.get('/', async (req, res) => {
 router.put('/', verifyToken, async (req, res) => {
   try {
     const { address, phone, email } = req.body;
-    
-    // Validate required fields
-    if (!address || !phone || !email) {
-      return res.status(400).json({ message: 'All fields are required' });
+
+    if (
+      typeof address !== 'string' ||
+      typeof phone !== 'string' ||
+      typeof email !== 'string' ||
+      !address.trim() ||
+      !phone.trim() ||
+      !email.trim()
+    ) {
+      return res.status(400).json({ message: 'Valid address, phone, and email are required' });
     }
 
-    // Get existing contact or create new one
     let contact = await Contact.findOne();
     if (!contact) {
       contact = new Contact();
     }
 
-    // Update fields
-    contact.address = address;
-    contact.phone = phone;
-    contact.email = email;
+    contact.address = address.trim();
+    contact.phone = phone.trim();
+    contact.email = email.trim();
 
     await contact.save();
-    
+
     res.json({
       message: 'Contact information updated successfully',
       contact: {
         address: contact.address,
         phone: contact.phone,
-        email: contact.email
-      }
+        email: contact.email,
+      },
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 

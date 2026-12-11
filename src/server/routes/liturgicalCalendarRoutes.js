@@ -1,16 +1,26 @@
 import express from 'express';
 import LiturgicalEvent from '../models/LiturgicalEvent.js';
 import { verifyToken } from '../middleware/auth.js';
+import { isValidObjectId, pickAllowedFields, safeErrorPayload } from '../lib/security.js';
 
 const router = express.Router();
+
+const LITURGICAL_FIELDS = [
+  'name',
+  'date',
+  'description',
+  'liturgicalSeason',
+  'color',
+  'isHighlight',
+];
 
 // Get all liturgical events
 router.get('/', async (req, res) => {
   try {
-    const events = await LiturgicalEvent.find().sort({ date: 1 });
+    const events = await LiturgicalEvent.find().sort({ date: 1 }).lean();
     res.json(events);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
@@ -18,54 +28,46 @@ router.get('/', async (req, res) => {
 router.get('/featured', async (req, res) => {
   try {
     const today = new Date();
-    
-    // Find the next upcoming featured event
     const featuredEvent = await LiturgicalEvent.findOne({
       date: { $gte: today },
-      isHighlight: true
-    }).sort({ date: 1 });
-    
+      isHighlight: true,
+    })
+      .sort({ date: 1 })
+      .lean();
+
     res.json(featuredEvent || {});
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
 router.get('/upcoming', async (req, res) => {
   try {
     const today = new Date();
-    today.setHours(0, 0, 0, 0); // Start of today
-    
+    today.setHours(0, 0, 0, 0);
+
     const events = await LiturgicalEvent.find({
-      date: { $gte: today }
+      date: { $gte: today },
     })
-    .sort({ date: 1 }) // Sort ascending (soonest first)
-    .limit(12); // Maximum 12 events
-    
+      .sort({ date: 1 })
+      .limit(12)
+      .lean();
+
     res.json(events);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
 // Create new liturgical event (protected)
 router.post('/', verifyToken, async (req, res) => {
   try {
-    const { name, date, description, liturgicalSeason, color, isHighlight } = req.body;
-    
-    const newEvent = new LiturgicalEvent({
-      name,
-      date,
-      description,
-      liturgicalSeason,
-      color,
-      isHighlight
-    });
-    
+    const fields = pickAllowedFields(req.body, LITURGICAL_FIELDS);
+    const newEvent = new LiturgicalEvent(fields);
     const savedEvent = await newEvent.save();
     res.status(201).json(savedEvent);
   } catch (error) {
-    res.status(400).json({ message: 'Validation error', error: error.message });
+    res.status(400).json(safeErrorPayload('Validation error', error));
   }
 });
 
@@ -73,21 +75,24 @@ router.post('/', verifyToken, async (req, res) => {
 router.put('/:id', verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
-    const { _id, id: _ignoredId, __v, createdAt, updatedAt, ...eventData } = req.body;
-    
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid liturgical event ID' });
+    }
+
+    const eventData = pickAllowedFields(req.body, LITURGICAL_FIELDS);
     const updatedEvent = await LiturgicalEvent.findByIdAndUpdate(
-      id, 
-      eventData, 
+      id,
+      eventData,
       { new: true, runValidators: true }
     );
-    
+
     if (!updatedEvent) {
       return res.status(404).json({ message: 'Event not found' });
     }
-    
+
     res.json(updatedEvent);
   } catch (error) {
-    res.status(400).json({ message: 'Validation error', error: error.message });
+    res.status(400).json(safeErrorPayload('Validation error', error));
   }
 });
 
@@ -95,15 +100,18 @@ router.put('/:id', verifyToken, async (req, res) => {
 router.delete('/:id', verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: 'Invalid liturgical event ID' });
+    }
+
     const deletedEvent = await LiturgicalEvent.findByIdAndDelete(id);
-    
     if (!deletedEvent) {
       return res.status(404).json({ message: 'Event not found' });
     }
-    
+
     res.json({ message: 'Event deleted successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(500).json(safeErrorPayload('Server error', error));
   }
 });
 
